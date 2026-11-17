@@ -3,6 +3,10 @@ import { Canvas } from "@react-three/fiber";
 import { OrbitControls, Environment, Lightformer, ContactShadows } from "@react-three/drei";
 import Turntable from "./Turntable";
 import CameraRig from "./CameraRig";
+import AudioDriver from "./visuals/AudioDriver";
+import FrequencyRing from "./visuals/FrequencyRing";
+import BassParticles from "./visuals/BassParticles";
+import ReactiveLights from "./visuals/ReactiveLights";
 import { PRESETS } from "./cameraPresets";
 import { usePlayerStore } from "../stores/playerStore";
 import { useSceneStore } from "../stores/sceneStore";
@@ -24,8 +28,12 @@ export default function TurntableScene({ track, active = true }) {
     >
       <color attach="background" args={["#05060a"]} />
 
+      {/* Refreshes the shared audio data once per frame, before anything draws */}
+      <AudioDriver enabled={playing} />
+
       <ambientLight intensity={0.15} />
       <directionalLight position={[3, 5, 4]} intensity={1.2} />
+      <ReactiveLights />
 
       <Suspense fallback={null}>
         <Environment resolution={high ? 256 : 128}>
@@ -50,6 +58,9 @@ export default function TurntableScene({ track, active = true }) {
 
         <Turntable track={track} playing={playing} />
       </Suspense>
+
+      <FrequencyRing count={high ? 128 : 64} />
+      <BassParticles count={high ? 2500 : 800} />
 
       <ContactShadows position={[0, 0.001, 0]} opacity={0.7} scale={12} blur={2.5} far={2} />
 

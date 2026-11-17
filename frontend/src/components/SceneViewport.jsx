@@ -4,6 +4,7 @@ import SceneToolbar from "./SceneToolbar";
 import FlatCover from "./FlatCover";
 import { Loading } from "./States";
 import { isWebGLAvailable } from "../three/webgl";
+import AudioMeter from "./AudioMeter";
 
 // Lazy: three.js only downloads when a Track page opens
 const TurntableScene = lazy(() => import("../three/TurntableScene"));
@@ -45,6 +46,7 @@ export default function SceneViewport({ track }) {
             <TurntableScene track={track} active={visible} />
           </Suspense>
           <SceneToolbar />
+          <AudioMeter />
           <p className="pointer-events-none absolute bottom-2 left-3 text-xs text-mute">
             Drag to orbit · scroll to zoom
           </p>

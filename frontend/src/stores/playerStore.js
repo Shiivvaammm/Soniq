@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { audio } from "../audio/audioElement";
+import { ensureAudioEngine } from "../audio/audioEngine";
 
 export const usePlayerStore = create((set, get) => ({
   queue: [],
@@ -17,6 +18,7 @@ export const usePlayerStore = create((set, get) => ({
   playIndex: (index) => {
     const track = get().queue[index];
     if (!track) return;
+    ensureAudioEngine(); // must run inside the user's click
     audio.src = track.audio;
     set({ currentIndex: index, currentTime: 0, duration: 0 });
     audio.play().catch(() => {}); // ignore AbortError when skipping quickly
@@ -24,6 +26,7 @@ export const usePlayerStore = create((set, get) => ({
 
   togglePlay: () => {
     if (!audio.src) return;
+    ensureAudioEngine();
     if (audio.paused) audio.play().catch(() => {});
     else audio.pause();
   },
