@@ -1,5 +1,7 @@
-import { Play, Pause, SkipBack, SkipForward, Volume2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Play, Pause, SkipBack, SkipForward, Volume2, ListMusic } from "lucide-react";
 import { usePlayerStore } from "../stores/playerStore";
+import { useUiStore } from "../stores/uiStore";
 import { formatTime } from "../utils/formatTime";
 
 export default function PlayerBar() {
@@ -7,19 +9,29 @@ export default function PlayerBar() {
     queue, currentIndex, isPlaying, currentTime, duration, volume,
     togglePlay, next, previous, seek, setVolume,
   } = usePlayerStore();
+  const queueOpen = useUiStore((s) => s.queueOpen);
+  const toggleQueue = useUiStore((s) => s.toggleQueue);
 
   const track = queue[currentIndex];
 
+  // Drop focus after dragging a slider so keyboard shortcuts keep working.
+  const blurOnRelease = (e) => e.currentTarget.blur();
+
   return (
-    <footer className="fixed bottom-0 left-0 right-0 border-t border-edge bg-panel/90 backdrop-blur px-4 py-3">
-      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_2fr_1fr] items-center gap-4">
+    <footer className="fixed bottom-0 left-0 right-0 z-10 border-t border-edge bg-panel/90 px-4 py-3 backdrop-blur">
+      <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-3 md:grid-cols-[1fr_2fr_1fr] md:gap-4">
         {/* Now playing */}
         <div className="flex min-w-0 items-center gap-3">
           {track ? (
             <>
               <img src={track.cover} alt="" className="h-12 w-12 rounded object-cover" />
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{track.title}</p>
+                <Link
+                  to={`/track/${track.id}`}
+                  className="block truncate text-sm font-medium hover:underline"
+                >
+                  {track.title}
+                </Link>
                 <p className="truncate text-xs text-mute">{track.artist}</p>
               </div>
             </>
@@ -44,6 +56,14 @@ export default function PlayerBar() {
             <button onClick={next} aria-label="Next" className="text-mute hover:text-neon">
               <SkipForward size={20} />
             </button>
+            <button
+              onClick={toggleQueue}
+              aria-label="Toggle queue"
+              aria-pressed={queueOpen}
+              className={queueOpen ? "text-neon" : "text-mute hover:text-neon"}
+            >
+              <ListMusic size={20} />
+            </button>
           </div>
           <div className="flex w-full items-center gap-2 text-xs text-mute">
             <span className="w-10 text-right">{formatTime(currentTime)}</span>
@@ -54,6 +74,7 @@ export default function PlayerBar() {
               step={0.1}
               value={currentTime}
               onChange={(e) => seek(Number(e.target.value))}
+              onPointerUp={blurOnRelease}
               className="flex-1"
               aria-label="Seek"
             />
@@ -61,8 +82,8 @@ export default function PlayerBar() {
           </div>
         </div>
 
-        {/* Volume */}
-        <div className="flex items-center justify-end gap-2">
+        {/* Volume (hidden on phones: they use hardware volume) */}
+        <div className="hidden items-center justify-end gap-2 md:flex">
           <Volume2 size={18} className="text-mute" />
           <input
             type="range"
@@ -71,6 +92,7 @@ export default function PlayerBar() {
             step={0.01}
             value={volume}
             onChange={(e) => setVolume(Number(e.target.value))}
+            onPointerUp={blurOnRelease}
             className="w-24"
             aria-label="Volume"
           />

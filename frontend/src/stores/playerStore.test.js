@@ -1,0 +1,100 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+
+vi.mock("../audio/audioElement", () => {
+  const audio = new EventTarget();
+  audio.src = "";
+  audio.paused = true;
+  audio.currentTime = 0;
+  audio.duration = NaN;
+  audio.volume = 0.8;
+  audio.play = vi.fn(() => {
+    audio.paused = false;
+    audio.dispatchEvent(new Event("play"));
+    return Promise.resolve();
+  });
+  audio.pause = vi.fn(() => {
+    audio.paused = true;
+    audio.dispatchEvent(new Event("pause"));
+  });
+  return { audio };
+});
+
+import { audio } from "../audio/audioElement";
+import { usePlayerStore } from "./playerStore";
+
+const tracks = [
+  { id: 1, title: "A", audio: "/audio/a.mp3" },
+  { id: 2, title: "B", audio: "/audio/b.mp3" },
+];
+
+beforeEach(() => {
+  usePlayerStore.setState({
+    queue: [],
+    currentIndex: -1,
+    isPlaying: false,
+    currentTime: 0,
+    duration: 0,
+  });
+  audio.src = "";
+  audio.paused = true;
+  audio.currentTime = 0;
+  vi.clearAllMocks();
+});
+
+describe("playerStore", () => {
+  it("setQueueAndPlay loads the queue and starts playing", () => {
+    usePlayerStore.getState().setQueueAndPlay(tracks, 1);
+    const s = usePlayerStore.getState();
+    expect(s.currentIndex).toBe(1);
+    expect(audio.src).toBe("/audio/b.mp3");
+    expect(s.isPlaying).toBe(true);
+  });
+
+  it("togglePlay pauses and resumes", () => {
+    usePlayerStore.getState().setQueueAndPlay(tracks, 0);
+    usePlayerStore.getState().togglePlay();
+    expect(usePlayerStore.getState().isPlaying).toBe(false);
+    usePlayerStore.getState().togglePlay();
+    expect(usePlayerStore.getState().isPlaying).toBe(true);
+  });
+
+  it("togglePlay does nothing when no track is loaded", () => {
+    usePlayerStore.getState().togglePlay();
+    expect(audio.play).not.toHaveBeenCalled();
+  });
+
+  it("next advances through the queue", () => {
+    usePlayerStore.getState().setQueueAndPlay(tracks, 0);
+    usePlayerStore.getState().next();
+    expect(usePlayerStore.getState().currentIndex).toBe(1);
+  });
+
+  it("next at the end of the queue pauses instead of wrapping", () => {
+    usePlayerStore.getState().setQueueAndPlay(tracks, 1);
+    usePlayerStore.getState().next();
+    const s = usePlayerStore.getState();
+    expect(s.currentIndex).toBe(1);
+    expect(s.isPlaying).toBe(false);
+  });
+
+  it("previous restarts the track when more than 3s in", () => {
+    usePlayerStore.getState().setQueueAndPlay(tracks, 1);
+    audio.currentTime = 10;
+    usePlayerStore.getState().previous();
+    expect(usePlayerStore.getState().currentIndex).toBe(1);
+    expect(audio.currentTime).toBe(0);
+  });
+
+  it("previous goes to the prior track when within 3s", () => {
+    usePlayerStore.getState().setQueueAndPlay(tracks, 1);
+    audio.currentTime = 1;
+    usePlayerStore.getState().previous();
+    expect(usePlayerStore.getState().currentIndex).toBe(0);
+  });
+
+  it("setVolume updates the store and the audio element", () => {
+    usePlayerStore.getState().setVolume(0.3);
+    expect(usePlayerStore.getState().volume).toBe(0.3);
+    expect(audio.volume).toBe(0.3);
+  });
+});

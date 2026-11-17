@@ -2,8 +2,12 @@ import { Outlet } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
 import PlayerBar from "./PlayerBar";
+import QueuePanel from "./QueuePanel";
+import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 
 export default function Layout() {
+  useKeyboardShortcuts();
+
   return (
     <div className="flex min-h-full">
       <Sidebar />
@@ -13,6 +17,7 @@ export default function Layout() {
           <Outlet />
         </main>
       </div>
+      <QueuePanel />
       <PlayerBar />
     </div>
   );

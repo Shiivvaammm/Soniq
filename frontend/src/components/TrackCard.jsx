@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Play, Pause } from "lucide-react";
 import { usePlayerStore } from "../stores/playerStore";
 
@@ -11,32 +12,37 @@ export default function TrackCard({ track, queue, index }) {
   const active = currentId === track.id;
   const showPause = active && isPlaying;
 
-  const handleClick = () => {
+  const handlePlay = () => {
     if (active) togglePlay();
     else setQueueAndPlay(queue, index);
   };
 
   return (
-    <button
-      onClick={handleClick}
-      className="group w-full rounded-lg border border-edge bg-panel p-3 text-left transition hover:border-neon/60"
-    >
-      <div className="relative aspect-square overflow-hidden rounded-md">
+    <div className="group rounded-lg border border-edge bg-panel p-3 transition hover:border-neon/60">
+      <button
+        onClick={handlePlay}
+        aria-label={`${showPause ? "Pause" : "Play"} ${track.title}`}
+        className="relative block aspect-square w-full overflow-hidden rounded-md"
+      >
         <img src={track.cover} alt="" className="h-full w-full object-cover" />
-        <div
+        <span
           className={`absolute inset-0 grid place-items-center bg-void/50 transition ${
-            active ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+            active ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"
           }`}
         >
           <span className="grid h-12 w-12 place-items-center rounded-full bg-neon text-void shadow-[0_0_18px_var(--color-neon)]">
             {showPause ? <Pause size={20} /> : <Play size={20} />}
           </span>
-        </div>
-      </div>
-      <p className={`mt-3 truncate text-sm font-medium ${active ? "text-neon" : ""}`}>
+        </span>
+      </button>
+
+      <Link
+        to={`/track/${track.id}`}
+        className={`mt-3 block truncate text-sm font-medium hover:underline ${active ? "text-neon" : ""}`}
+      >
         {track.title}
-      </p>
+      </Link>
       <p className="truncate text-xs text-mute">{track.artist}</p>
-    </button>
+    </div>
   );
 }

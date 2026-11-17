@@ -1,7 +1,10 @@
-import { tracks } from "../data/tracks";
+import { useTracks } from "../hooks/useTracks";
 import TrackGrid from "../components/TrackGrid";
+import { Loading, ErrorState } from "../components/States";
 
 export default function Home() {
+  const { tracks, loading, error } = useTracks();
+
   return (
     <div className="space-y-10">
       <section className="rounded-xl border border-edge bg-gradient-to-br from-panel to-void p-8">
@@ -14,7 +17,9 @@ export default function Home() {
 
       <section>
         <h3 className="mb-4 font-display text-lg tracking-wider">All tracks</h3>
-        <TrackGrid tracks={tracks} />
+        {loading && <Loading label="Loading tracks" />}
+        {error && <ErrorState message={error} />}
+        {!loading && !error && <TrackGrid tracks={tracks} />}
       </section>
     </div>
   );
