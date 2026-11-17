@@ -3,6 +3,7 @@ import { Play, Pause, ArrowLeft, ExternalLink } from "lucide-react";
 import { useTracks } from "../hooks/useTracks";
 import { usePlayerStore } from "../stores/playerStore";
 import { Loading, ErrorState, EmptyState } from "../components/States";
+import { lazy, Suspense } from "react";
 
 export default function TrackDetail() {
   const { id } = useParams();
@@ -11,7 +12,8 @@ export default function TrackDetail() {
   const togglePlay = usePlayerStore((s) => s.togglePlay);
   const currentId = usePlayerStore((s) => s.queue[s.currentIndex]?.id);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
-
+  const TurntableScene = lazy(() => import("../three/TurntableScene"));
+  
   if (loading) return <Loading label="Loading track" />;
   if (error) return <ErrorState message={error} />;
 
@@ -37,18 +39,20 @@ export default function TrackDetail() {
       </Link>
 
       {/* STAGE 2: the 3D vinyl scene replaces this placeholder */}
-      <div className="relative grid aspect-video place-items-center overflow-hidden rounded-xl border border-edge bg-panel">
-        <img
-          src={track.cover}
-          alt=""
-          className="absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-2xl"
-        />
-        <img
-          src={track.cover}
-          alt={`${track.title} cover art`}
-          className="relative h-2/3 rounded-lg shadow-2xl"
-        />
-      </div>
+      <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-edge bg-void md:aspect-video">
+          <Suspense
+            fallback={
+             <div className="grid h-full place-items-center">
+               <Loading label="Loading 3D scene" />
+             </div>
+           }
+         >
+           <TurntableScene track={track} />
+         </Suspense>
+         <p className="pointer-events-none absolute bottom-2 left-3 text-xs text-mute">
+           Drag to orbit · scroll to zoom
+         </p>
+        </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
