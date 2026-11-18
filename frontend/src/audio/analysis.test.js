@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { bandLevel, buildBarRanges, BeatDetector, BANDS } from "./analysis";
+import { bandLevel, buildBarRanges, BeatDetector, BANDS, mirroredWaveSample } from "./analysis";
 
 const SR = 48000; // bin width = 48000 / 2048 = 23.4375 Hz
 
@@ -82,5 +82,26 @@ describe("BeatDetector", () => {
     d.update(0.95, dt);
     run(d, 0.5, 1);
     expect(d.value).toBeLessThan(0.05);
+  });
+});
+
+describe("mirroredWaveSample", () => {
+  it("is 0 for a silent waveform (all 128)", () => {
+    const wave = new Uint8Array(2048).fill(128);
+    expect(mirroredWaveSample(wave, 10, 256)).toBe(0);
+  });
+
+  it("is mirrored so the loop closes without a seam", () => {
+    const wave = Uint8Array.from({ length: 2048 }, (_, i) => (i * 7) % 256);
+    for (let i = 0; i < 256; i++) {
+      expect(mirroredWaveSample(wave, i, 256)).toBe(mirroredWaveSample(wave, 255 - i, 256));
+    }
+  });
+
+  it("stays within -1..1 and reflects loud samples", () => {
+    const wave = new Uint8Array(2048).fill(255);
+    const s = mirroredWaveSample(wave, 5, 256);
+    expect(s).toBeGreaterThan(0.9);
+    expect(s).toBeLessThanOrEqual(1);
   });
 });

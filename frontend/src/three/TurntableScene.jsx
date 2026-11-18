@@ -7,6 +7,11 @@ import AudioDriver from "./visuals/AudioDriver";
 import FrequencyRing from "./visuals/FrequencyRing";
 import BassParticles from "./visuals/BassParticles";
 import ReactiveLights from "./visuals/ReactiveLights";
+import ReactiveBackground from "./visuals/ReactiveBackground";
+import WaveLoop from "./visuals/WaveLoop";
+import Shockwaves from "./visuals/Shockwaves";
+import BeatKick from "./visuals/BeatKick";
+import PostFX from "./visuals/PostFX";
 import { PRESETS } from "./cameraPresets";
 import { usePlayerStore } from "../stores/playerStore";
 import { useSceneStore } from "../stores/sceneStore";
@@ -30,6 +35,8 @@ export default function TurntableScene({ track, active = true }) {
 
       {/* Refreshes the shared audio data once per frame, before anything draws */}
       <AudioDriver enabled={playing} />
+
+      <ReactiveBackground />
 
       <ambientLight intensity={0.15} />
       <directionalLight position={[3, 5, 4]} intensity={1.2} />
@@ -61,6 +68,8 @@ export default function TurntableScene({ track, active = true }) {
 
       <FrequencyRing count={high ? 128 : 64} />
       <BassParticles count={high ? 2500 : 800} />
+      <WaveLoop />
+      <Shockwaves size={high ? 4 : 2} />
 
       <ContactShadows position={[0, 0.001, 0]} opacity={0.7} scale={12} blur={2.5} far={2} />
 
@@ -77,6 +86,10 @@ export default function TurntableScene({ track, active = true }) {
       />
 
       <CameraRig />
+      <BeatKick />
+
+      {/* Bloom only on High quality: it's the most expensive effect */}
+      {high && <PostFX />}
     </Canvas>
   );
 }

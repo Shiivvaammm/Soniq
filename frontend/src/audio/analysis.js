@@ -85,3 +85,13 @@ export class BeatDetector {
     return false;
   }
 }
+
+// Waveform sample (-1..1) for point i of a closed loop of `count` points.
+// Mirrored like the frequency bars, so the loop has no visible seam.
+// `span` = fraction of the buffer to show (a shorter slice = fewer, larger waves).
+export function mirroredWaveSample(wave, i, count, span = 0.25) {
+  const half = Math.ceil(count / 2);
+  const k = i < half ? i : count - 1 - i;
+  const idx = Math.min(wave.length - 1, Math.floor((k / half) * wave.length * span));
+  return (wave[idx] - 128) / 128;
+}

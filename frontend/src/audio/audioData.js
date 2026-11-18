@@ -13,7 +13,7 @@ export const audioData = {
   freq: new Uint8Array(FFT_SIZE / 2), // raw spectrum (0..255 per bin)
   wave: new Uint8Array(FFT_SIZE),     // raw waveform (128 = silence)
 };
-
+audioData.wave.fill(128);
 const detector = new BeatDetector();
 
 // Instant attack, gentle release, so peaks hit hard and fall smoothly.

@@ -24,7 +24,7 @@ export default function FrequencyRing({ count = 128 }) {
     if (!mesh.current) return;
     for (let i = 0; i < count; i++) {
       const k = i < half ? i : count - 1 - i;
-      tmp.copy(cyan).lerp(magenta, k / half);
+      tmp.copy(cyan).lerp(magenta, k / half).multiplyScalar(2.2); 
       mesh.current.setColorAt(i, tmp);
     }
     mesh.current.instanceColor.needsUpdate = true;
