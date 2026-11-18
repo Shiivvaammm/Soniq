@@ -58,3 +58,21 @@ def seeded(db_session, tmp_path):
     # Only the first track has a real file on disk (1024 bytes).
     (tmp_path / "audio" / "neon.mp3").write_bytes(bytes(range(256)) * 4)
     return tracks
+
+@pytest.fixture()
+def creds():
+    return {"email": "listener@example.com", "username": "listener", "password": "correct-horse-1"}
+
+
+@pytest.fixture()
+def logged_in(client, creds):
+    """The test client after registering, which also logs it in (cookies are kept)."""
+    assert client.post("/api/auth/register", json=creds).status_code == 201
+    return client
+
+
+@pytest.fixture()
+def fresh_client(client):
+    """A second 'browser' with an empty cookie jar, sharing the same database."""
+    with TestClient(app) as c:
+        yield c

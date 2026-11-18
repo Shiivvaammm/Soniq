@@ -1,0 +1,198 @@
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.deps import get_current_user
+from app.core.security import (
+    ACCESS_COOKIE,
+    DUMMY_HASH,
+    REFRESH_COOKIE,
+    create_access_token,
+    hash_password,
+    hash_token,
+    needs_rehash,
+    new_refresh_token,
+    verify_password,
+)
+from app.db.session import get_db
+from app.models import RefreshToken, User
+from app.schemas.auth import LoginIn, RegisterIn, UserOut
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+# The refresh cookie is only ever sent to the auth endpoints.
+REFRESH_PATH = "/api/auth"
+
+
+# ---------- helpers ----------
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _as_utc(dt: datetime) -> datetime:
+    # SQLite hands datetimes back without a timezone; everything we store is UTC.
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def _cookie_kwargs() -> dict:
+    return {
+        "httponly": True,
+        "secure": settings.cookie_secure,
+        "samesite": settings.cookie_samesite,
+    }
+
+
+def _set_session_cookies(response: Response, access: str, refresh: str) -> None:
+    response.set_cookie(
+        ACCESS_COOKIE, access,
+        max_age=settings.access_token_minutes * 60, path="/", **_cookie_kwargs(),
+    )
+    response.set_cookie(
+        REFRESH_COOKIE, refresh,
+        max_age=settings.refresh_token_days * 86400, path=REFRESH_PATH, **_cookie_kwargs(),
+    )
+
+
+def _clear_session_cookies(response: Response) -> None:
+    # Attributes must match the originals, or some browsers won't delete the cookie.
+    response.delete_cookie(ACCESS_COOKIE, path="/", **_cookie_kwargs())
+    response.delete_cookie(REFRESH_COOKIE, path=REFRESH_PATH, **_cookie_kwargs())
+
+
+def _reject(detail: str = "Not authenticated") -> JSONResponse:
+    """A 401 that also clears the cookies, so the browser stops retrying a dead session."""
+    response = JSONResponse(status_code=401, content={"detail": detail})
+    _clear_session_cookies(response)
+    return response
+
+
+def _issue_session(response: Response, db: Session, user: User) -> None:
+    now = _now()
+
+    # Housekeeping: drop this user's expired tokens.
+    db.execute(
+        delete(RefreshToken)
+        .where(
+            RefreshToken.user_id == user.id,
+            RefreshToken.expires_at < now
+        )
+        .execution_options(synchronize_session=False)
+    )
+
+    raw, hashed = new_refresh_token()
+
+    db.add(
+        RefreshToken(
+            user_id=user.id,
+            token_hash=hashed,
+            expires_at=now + timedelta(days=settings.refresh_token_days),
+        )
+    )
+
+    db.commit()
+
+    _set_session_cookies(response, create_access_token(user.id), raw)
+
+
+def _invalid_credentials() -> HTTPException:
+    # One message for every failure, so it never reveals which part was wrong.
+    return HTTPException(status_code=401, detail="Invalid email or password")
+
+
+# ---------- endpoints ----------
+@router.post("/register", response_model=UserOut, status_code=201)
+def register(body: RegisterIn, response: Response, db: Session = Depends(get_db)):
+    email = body.email.lower()
+
+    if db.scalar(select(User.id).where(User.email == email)):
+        raise HTTPException(status_code=409, detail="Email already registered")
+    if db.scalar(select(User.id).where(func.lower(User.username) == body.username.lower())):
+        raise HTTPException(status_code=409, detail="Username already taken")
+
+    user = User(
+        email=email,
+        username=body.username,
+        password_hash=hash_password(body.password),
+    )
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError:  # two people registering the same name at the same instant
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Email or username already in use")
+
+    _issue_session(response, db, user)  # registering also logs you in
+    return user
+
+
+@router.post("/login", response_model=UserOut)
+def login(body: LoginIn, response: Response, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.email == body.email.lower()))
+
+    if user is None:
+        verify_password(DUMMY_HASH, body.password)  # equalise timing
+        raise _invalid_credentials()
+    if not verify_password(user.password_hash, body.password) or not user.is_active:
+        raise _invalid_credentials()
+
+    if needs_rehash(user.password_hash):  # upgrades old hashes if settings get stronger
+        user.password_hash = hash_password(body.password)
+
+    _issue_session(response, db, user)
+    return user
+
+
+@router.post("/refresh", response_model=UserOut)
+def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
+    raw = request.cookies.get(REFRESH_COOKIE)
+    if not raw:
+        return _reject()
+
+    record = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_token(raw)))
+    if record is None:
+        return _reject("Invalid session")
+
+    if record.revoked:
+        # A token that was already used or revoked is being presented again.
+        # Someone may have copied it, so end every session for this user.
+        db.execute(
+            update(RefreshToken)
+            .where(RefreshToken.user_id == record.user_id)
+            .values(revoked=True)
+        )
+        db.commit()
+        return _reject("Session expired, please log in again")
+
+    if _as_utc(record.expires_at) <= _now():
+        return _reject("Session expired, please log in again")
+
+    user = db.get(User, record.user_id)
+    if user is None or not user.is_active:
+        return _reject()
+
+    record.revoked = True  # rotation: this token can never be used again
+    _issue_session(response, db, user)  # also commits the revocation
+    return user
+
+
+@router.post("/logout", status_code=204)
+def logout(request: Request, response: Response, db: Session = Depends(get_db)):
+    raw = request.cookies.get(REFRESH_COOKIE)
+    if raw:
+        db.execute(
+            update(RefreshToken)
+            .where(RefreshToken.token_hash == hash_token(raw))
+            .values(revoked=True)
+        )
+        db.commit()
+    _clear_session_cookies(response)
+
+
+@router.get("/me", response_model=UserOut)
+def me(user: User = Depends(get_current_user)):
+    return user

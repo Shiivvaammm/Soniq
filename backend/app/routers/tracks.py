@@ -5,6 +5,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
+from app.core.deps import get_current_user
 from app.core.config import settings
 from app.core.media import safe_media_path
 from app.db.session import get_db
@@ -79,7 +80,7 @@ def get_track(track_id: int, db: Session = Depends(get_db)):
     return _get_track_or_404(db, track_id)
 
 
-@router.get("/{track_id}/stream")
+@router.get("/{track_id}/stream", dependencies=[Depends(get_current_user)])
 def stream_track(track_id: int, db: Session = Depends(get_db)):
     track = _get_track_or_404(db, track_id)
     path = safe_media_path(settings.audio_dir, track.audio_path)
