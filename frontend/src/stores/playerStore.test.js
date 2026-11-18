@@ -16,11 +16,17 @@ vi.mock("../audio/audioElement", () => {
     audio.paused = true;
     audio.dispatchEvent(new Event("pause"));
   });
+  audio.removeAttribute = vi.fn(() => {
+    audio.src = "";
+  });
+  audio.load = vi.fn();
   return { audio };
 });
 
 import { audio } from "../audio/audioElement";
+import { useAuthStore } from "./authStore";
 import { usePlayerStore } from "./playerStore";
+import { useUiStore } from "./uiStore";
 
 const tracks = [
   { id: 1, title: "A", audio: "/audio/a.mp3" },
@@ -34,7 +40,14 @@ beforeEach(() => {
     isPlaying: false,
     currentTime: 0,
     duration: 0,
+    error: null,
   });
+  // Most tests assume a logged-in listener.
+  useAuthStore.setState({
+    user: { id: 1, email: "a@b.co", username: "ab", role: "listener" },
+    status: "authenticated",
+  });
+  useUiStore.setState({ loginPromptOpen: false });
   audio.src = "";
   audio.paused = true;
   audio.currentTime = 0;
@@ -48,6 +61,14 @@ describe("playerStore", () => {
     expect(s.currentIndex).toBe(1);
     expect(audio.src).toBe("/audio/b.mp3");
     expect(s.isPlaying).toBe(true);
+  });
+
+  it("setQueueAndPlay opens the login prompt instead of playing when logged out", () => {
+    useAuthStore.setState({ user: null, status: "anonymous" });
+    usePlayerStore.getState().setQueueAndPlay(tracks, 0);
+    expect(audio.play).not.toHaveBeenCalled();
+    expect(usePlayerStore.getState().queue).toEqual([]);
+    expect(useUiStore.getState().loginPromptOpen).toBe(true);
   });
 
   it("togglePlay pauses and resumes", () => {
@@ -96,5 +117,15 @@ describe("playerStore", () => {
     usePlayerStore.getState().setVolume(0.3);
     expect(usePlayerStore.getState().volume).toBe(0.3);
     expect(audio.volume).toBe(0.3);
+  });
+
+  it("stop clears the queue and unloads the audio", () => {
+    usePlayerStore.getState().setQueueAndPlay(tracks, 0);
+    usePlayerStore.getState().stop();
+    const s = usePlayerStore.getState();
+    expect(s.queue).toEqual([]);
+    expect(s.currentIndex).toBe(-1);
+    expect(s.isPlaying).toBe(false);
+    expect(audio.src).toBe("");
   });
 });

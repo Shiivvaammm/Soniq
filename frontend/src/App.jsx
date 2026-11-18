@@ -1,13 +1,14 @@
 import { Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
+import { GuestRoute, ProtectedRoute } from "./components/RouteGuards";
 import Home from "./pages/Home";
 import Browse from "./pages/Browse";
 import Search from "./pages/Search";
-import Library from "./pages/Library";
-import NotFound from "./pages/NotFound";
 import TrackDetail from "./pages/TrackDetail";
-
-
+import Library from "./pages/Library";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import NotFound from "./pages/NotFound";
 
 export default function App() {
   return (
@@ -16,8 +17,17 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/browse" element={<Browse />} />
         <Route path="/search" element={<Search />} />
-        <Route path="/library" element={<Library />} />
         <Route path="/track/:id" element={<TrackDetail />} />
+
+        <Route element={<ProtectedRoute />}>
+          <Route path="/library" element={<Library />} />
+        </Route>
+
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+        </Route>
+
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

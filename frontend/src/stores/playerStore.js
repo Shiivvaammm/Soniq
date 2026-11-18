@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { audio } from "../audio/audioElement";
-import { ensureAudioEngine } from "../audio/audioEngine";
+import { ensureAudioEngine } from "../audio/audioEngine"; // (Stage 3) delete if you haven't done Stage 3
+import { useAuthStore } from "./authStore";
+import { useUiStore } from "./uiStore";
 
 export const usePlayerStore = create((set, get) => ({
   queue: [],
@@ -9,8 +11,15 @@ export const usePlayerStore = create((set, get) => ({
   currentTime: 0,
   duration: 0,
   volume: audio.volume,
+  error: null,
 
   setQueueAndPlay: (tracks, startIndex = 0) => {
+    // A friendly prompt instead of a failed request. This is NOT the security
+    // check: the server answers 401 to any stream request without a session.
+    if (useAuthStore.getState().status !== "authenticated") {
+      useUiStore.getState().openLoginPrompt();
+      return;
+    }
     set({ queue: tracks });
     get().playIndex(startIndex);
   },
@@ -18,17 +27,27 @@ export const usePlayerStore = create((set, get) => ({
   playIndex: (index) => {
     const track = get().queue[index];
     if (!track) return;
-    ensureAudioEngine(); // must run inside the user's click
+    ensureAudioEngine(); // (Stage 3) delete if you haven't done Stage 3. Must run inside the user's click
     audio.src = track.audio;
-    set({ currentIndex: index, currentTime: 0, duration: 0 });
+    set({ currentIndex: index, currentTime: 0, duration: 0, error: null });
     audio.play().catch(() => {}); // ignore AbortError when skipping quickly
   },
 
   togglePlay: () => {
     if (!audio.src) return;
-    ensureAudioEngine();
-    if (audio.paused) audio.play().catch(() => {});
-    else audio.pause();
+    ensureAudioEngine(); // (Stage 3) delete if you haven't done Stage 3
+    if (audio.paused) {
+      if (audio.error) {
+        // The last request failed (e.g. an expired cookie). Reload the file,
+        // keeping our place in the song.
+        const position = audio.currentTime;
+        audio.load();
+        audio.currentTime = position;
+      }
+      audio.play().catch(() => {});
+    } else {
+      audio.pause();
+    }
   },
 
   next: () => {
@@ -53,11 +72,20 @@ export const usePlayerStore = create((set, get) => ({
     audio.volume = v;
     set({ volume: v });
   },
+
+  // Used on logout or when the session dies: silence and unload everything.
+  stop: () => {
+    set({ queue: [], currentIndex: -1, isPlaying: false, currentTime: 0, duration: 0, error: null });
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+  },
 }));
 
 // Keep the store in sync with what the audio element is REALLY doing.
 // The element is the source of truth for playback state.
 audio.addEventListener("play", () => usePlayerStore.setState({ isPlaying: true }));
+audio.addEventListener("playing", () => usePlayerStore.setState({ error: null }));
 audio.addEventListener("pause", () => usePlayerStore.setState({ isPlaying: false }));
 audio.addEventListener("timeupdate", () =>
   usePlayerStore.setState({ currentTime: audio.currentTime })
@@ -66,3 +94,11 @@ audio.addEventListener("durationchange", () =>
   usePlayerStore.setState({ duration: isFinite(audio.duration) ? audio.duration : 0 })
 );
 audio.addEventListener("ended", () => usePlayerStore.getState().next());
+audio.addEventListener("error", () => {
+  if (usePlayerStore.getState().queue.length === 0) return; // stop() unloading the element
+  usePlayerStore.setState({ isPlaying: false, error: "Couldn't play this track." });
+  // A 401 on the stream shows up as a media error. Ask the server whether the
+  // session is still alive: if not, this logs out (and stops); if so, the
+  // message stays and pressing Play retries.
+  useAuthStore.getState().checkSession();
+});

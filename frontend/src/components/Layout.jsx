@@ -3,6 +3,7 @@ import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
 import PlayerBar from "./PlayerBar";
 import QueuePanel from "./QueuePanel";
+import LoginPrompt from "./LoginPrompt";
 import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 
 export default function Layout() {
@@ -19,6 +20,7 @@ export default function Layout() {
       </div>
       <QueuePanel />
       <PlayerBar />
+      <LoginPrompt />
     </div>
   );
 }

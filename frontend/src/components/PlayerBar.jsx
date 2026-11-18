@@ -6,7 +6,7 @@ import { formatTime } from "../utils/formatTime";
 
 export default function PlayerBar() {
   const {
-    queue, currentIndex, isPlaying, currentTime, duration, volume,
+    queue, currentIndex, isPlaying, currentTime, duration, volume,error,
     togglePlay, next, previous, seek, setVolume,
   } = usePlayerStore();
   const queueOpen = useUiStore((s) => s.queueOpen);
@@ -33,6 +33,9 @@ export default function PlayerBar() {
                   {track.title}
                 </Link>
                 <p className="truncate text-xs text-mute">{track.artist}</p>
+                {error && (
+                  <p role="alert" className="truncate text-xs text-magenta">{error} Press play to retry.</p>
+                )}
               </div>
             </>
           ) : (

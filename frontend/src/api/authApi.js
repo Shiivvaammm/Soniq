@@ -1,0 +1,16 @@
+import { ApiError, request } from "./client";
+
+export const register = (data) => request("/api/auth/register", { method: "POST", body: data });
+export const login = (data) => request("/api/auth/login", { method: "POST", body: data });
+export const logout = () => request("/api/auth/logout", { method: "POST" });
+
+// "Who am I?" Returns the user, or null when nobody is logged in.
+// This is the ONLY way the app learns about authentication.
+export async function me() {
+  try {
+    return await request("/api/auth/me");
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) return null;
+    throw err; // network or server errors are different from "not logged in"
+  }
+}

@@ -1,6 +1,7 @@
 import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Search } from "lucide-react";
 import { navItems } from "./Sidebar";
+import UserMenu from "./UserMenu";
 
 export default function TopBar() {
   const location = useLocation();
@@ -34,6 +35,7 @@ export default function TopBar() {
             className="w-full rounded-full border border-edge bg-panel py-2 pl-9 pr-4 text-sm outline-none placeholder:text-mute focus:border-neon"
           />
         </div>
+        <UserMenu />
       </div>
 
       {/* Mobile nav (the sidebar is hidden below md) */}
