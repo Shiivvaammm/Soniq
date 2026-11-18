@@ -1,0 +1,22 @@
+[
+  {
+    "title": "Focus",
+    "artist": "Sub_Clair",
+    "album": "Single",
+    "genre": "Beats",
+    "audio_file": "track-01.mp3",
+    "cover_file": "cover-01.jpg",
+    "license": "Pixabay Content License",
+    "source_url": "https://pixabay.com/music/beats-focus-628165/"
+  },
+  {
+    "title": "Track Two",
+    "artist": "Artist Name",
+    "album": "Single",
+    "genre": "Ambient",
+    "audio_file": "track-02.mp3",
+    "cover_file": "cover-02.jpg",
+    "license": "Mixkit License",
+    "source_url": "https://mixkit.co/free-stock-music/"
+  }
+]
