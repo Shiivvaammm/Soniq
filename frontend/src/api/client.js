@@ -1,3 +1,5 @@
+const API_BASE_URL = import.meta.env.VITE_API_URL || "";
+
 export class ApiError extends Error {
   constructor(status, message, data = null) {
     super(message);
@@ -25,7 +27,10 @@ export function setSessionExpiredHandler(fn) {
 let refreshPromise = null;
 
 const postRefresh = () =>
-  fetch("/api/auth/refresh", { method: "POST", credentials: "include" });
+  fetch(`${API_BASE_URL}/api/auth/refresh`, {
+    method: "POST",
+    credentials: "include",
+  });
 
 // Returns true (refreshed), false (the server refused) or null (server unreachable).
 // Callers share one in-flight request, so three simultaneous 401s cause one refresh.
@@ -79,7 +84,7 @@ async function parseBody(res) {
 export async function request(path, { method = "GET", body, retried = false } = {}) {
   let res;
   try {
-    res = await fetch(path, {
+    res = await fetch(`${API_BASE_URL}${path}`, {
       method,
       credentials: "include", // always send the session cookies
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
