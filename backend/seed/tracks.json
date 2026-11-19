@@ -1,22 +1,102 @@
 [
   {
-    "title": "Focus",
-    "artist": "Sub_Clair",
+    "title": "11 MPH",
+    "artist": "Johnathon M. Horner (Beat Mekanik)",
     "album": "Single",
-    "genre": "Beats",
+    "genre": "Classic Rock",
     "audio_file": "track-01.mp3",
     "cover_file": "cover-01.jpg",
-    "license": "Pixabay Content License",
-    "source_url": "https://pixabay.com/music/beats-focus-628165/"
+    "license": "CC BY",
+    "source_url": "https://freemusicarchive.org/music/beat-mekanik/single/11-mph/"
   },
   {
-    "title": "Track Two",
-    "artist": "Artist Name",
-    "album": "Single",
-    "genre": "Ambient",
+    "title": "Space Gambler (Instrumental)",
+    "artist": "Lemon Knife",
+    "album": "Event Horizon",
+    "genre": "Rock",
     "audio_file": "track-02.mp3",
     "cover_file": "cover-02.jpg",
-    "license": "Mixkit License",
-    "source_url": "https://mixkit.co/free-stock-music/"
+    "license": "CC BY",
+    "source_url": "https://freemusicarchive.org/music/lemon-knife/event-horizon-1/space-gambler-instrumental/"
+  },
+  {
+    "title": "Men With Deep Purses and Great Designs",
+    "artist": "Lemon Knife",
+    "album": "Event Horizon",
+    "genre": "Rock",
+    "audio_file": "track-03.mp3",
+    "cover_file": "cover-02.jpg",
+    "license": "CC BY",
+    "source_url": "https://freemusicarchive.org/music/lemon-knife/event-horizon-1/men-with-deep-purses-and-great-designs/"
+  },
+  {
+    "title": "I won't hear the wind's tale",
+    "artist": "Andrey Petrov",
+    "album": "Single",
+    "genre": "Pop",
+    "audio_file": "track-04.mp3",
+    "cover_file": "cover-04.jpg",
+    "license": "CC BY",
+    "source_url": "https://freemusicarchive.org/music/andrey-petrov/single/i-wont-hear-the-winds-tale/"
+  },
+  {
+    "title": "Making Clouds",
+    "artist": "Johnathon M. Horner (Beat Mekanik)",
+    "album": "Single",
+    "genre": "Pop",
+    "audio_file": "track-05.mp3",
+    "cover_file": "cover-05.jpg",
+    "license": "CC BY",
+    "source_url": "https://freemusicarchive.org/music/beat-mekanik/single/making-clouds/"
+  },
+  {
+    "title": "Life is Good",
+    "artist": "Johnathon M. Horner (Beat Mekanik)",
+    "album": "Single",
+    "genre": "Jazz",
+    "audio_file": "track-06.mp3",
+    "cover_file": "cover-06.jpg",
+    "license": "CC BY",
+    "source_url": "https://freemusicarchive.org/music/beat-mekanik/single/life-is-good/"
+  },
+  {
+    "title": "Boulevard",
+    "artist": "Johnathon M. Horner (Beat Mekanik)",
+    "album": "Single",
+    "genre": "Dance",
+    "audio_file": "track-07.mp3",
+    "cover_file": "cover-07.jpg",
+    "license": "CC BY",
+    "source_url": "https://freemusicarchive.org/music/beat-mekanik/single/boulevard-1/"
+  },
+  {
+    "title": "Meanwhile",
+    "artist": "Colorcast",
+    "album": "Laptop Music",
+    "genre": "Electronic",
+    "audio_file": "track-08.mp3",
+    "cover_file": "cover-08.jpg",
+    "license": "CC BY",
+    "source_url": "https://freemusicarchive.org/music/colorcast/laptop-music/meanwhile-1/"
+  },
+  {
+    "title": "Gone Away",
+    "artist": "Cullah",
+    "album": "Cullah The Wild",
+    "genre": "Blues",
+    "audio_file": "track-09.mp3",
+    "cover_file": "cover-09.jpg",
+    "license": "CC BY",
+    "source_url": "https://freemusicarchive.org/music/MC_Cullah/Cullah_The_Wild/08_-_Gone_Away/"
+  },
+  {
+    "title": "Neutral",
+    "artist": "A. Cooper",
+    "album": "The Anthony Cooper ABM V",
+    "genre": "Soul-RnB",
+    "audio_file": "track-10.mp3",
+    "cover_file": "cover-10.jpg",
+    "license": "CC BY",
+    "source_url": "https://freemusicarchive.org/music/a-cooper/the-anthony-cooper-abm-v/neutral/"
   }
 ]
