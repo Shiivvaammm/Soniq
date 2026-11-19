@@ -1,9 +1,21 @@
+
 import { request } from "./client";
+
+const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
 const PLACEHOLDER_COVER = "/placeholder-cover.svg";
 
+// Convert relative backend URLs into absolute Render URLs.
+function getBackendUrl(url) {
+  if (!url) return "";
+
+  // Keep URLs that are already absolute.
+  if (/^https?:\/\//i.test(url)) return url;
+
+  return `${API_BASE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
 // The API's shape -> the flat shape every component already uses.
-// This adapter is why no component needed to change.
 export function adaptTrack(t) {
   return {
     id: t.id,
@@ -14,27 +26,36 @@ export function adaptTrack(t) {
     duration: t.duration_seconds ?? null,
     license: t.license ?? "",
     sourceUrl: t.source_url ?? "",
-    cover: t.cover_url ?? PLACEHOLDER_COVER,
-    audio: t.stream_url, // protected: only plays for a logged-in user
+
+    // Covers are public images served by the Render backend.
+    cover: t.cover_url
+      ? getBackendUrl(t.cover_url)
+      : PLACEHOLDER_COVER,
+
+    // Audio is protected and served by the Render backend.
+    audio: getBackendUrl(t.stream_url),
   };
 }
 
 async function loadAll() {
   const items = [];
   let offset = 0;
+
   for (;;) {
-    // The API caps a page at 100, so keep asking until we have everything.
     const page = await request(`/api/tracks?limit=100&offset=${offset}`);
     items.push(...page.items);
     offset += page.items.length;
+
     if (page.items.length === 0 || offset >= page.total) break;
   }
+
   return items.map(adaptTrack);
 }
 
 let cache = null;
 
-// Cached after the first success. A failure is NOT cached, so retrying works.
+// Cached after the first success. A failure is NOT cached,
+// so retrying works.
 export function fetchTracks() {
   if (!cache) {
     cache = loadAll().catch((err) => {
@@ -42,6 +63,7 @@ export function fetchTracks() {
       throw err;
     });
   }
+
   return cache;
 }
 
