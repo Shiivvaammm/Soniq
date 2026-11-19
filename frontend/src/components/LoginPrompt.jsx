@@ -29,10 +29,11 @@ export default function LoginPrompt() {
         className="w-full max-w-sm space-y-4 rounded-xl border border-edge bg-panel p-6"
       >
         <h2 id="login-prompt-title" className="font-display text-xl tracking-wider">
-          Log in to listen
+          Log in to continue
         </h2>
         <p className="text-sm text-mute">
-          Browsing is open to everyone, but playing music needs a free account.
+          Browsing is open to everyone, but playing music, saving favourites and making
+          playlists needs a free account.
         </p>
         <div className="flex gap-3">
           <Link
@@ -41,7 +42,7 @@ export default function LoginPrompt() {
             onClick={close}
             className="flex-1 rounded-full bg-neon py-2 text-center text-sm font-medium text-void"
           >
-            Log in
+            Log in 
           </Link>
           <Link
             to="/register"

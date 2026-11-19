@@ -80,6 +80,22 @@ export const usePlayerStore = create((set, get) => ({
     audio.removeAttribute("src");
     audio.load();
   },
+    // Puts a saved queue back WITHOUT starting playback (browsers block autoplay anyway).
+  restore: (queue, index, time) => {
+    const track = queue[index];
+    if (!track) return;
+    audio.src = track.audio;
+    if (time > 0) {
+      audio.addEventListener(
+        "loadedmetadata",
+        () => {
+          audio.currentTime = time;
+        },
+        { once: true }
+      );
+    }
+    set({ queue, currentIndex: index, currentTime: time, duration: 0, error: null });
+  },
 }));
 
 // Keep the store in sync with what the audio element is REALLY doing.

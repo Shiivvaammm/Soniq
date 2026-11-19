@@ -3,6 +3,7 @@ import { Play, Pause, SkipBack, SkipForward, Volume2, ListMusic } from "lucide-r
 import { usePlayerStore } from "../stores/playerStore";
 import { useUiStore } from "../stores/uiStore";
 import { formatTime } from "../utils/formatTime";
+import HeartButton from "./HeartButton";
 
 export default function PlayerBar() {
   const {
@@ -37,6 +38,7 @@ export default function PlayerBar() {
                   <p role="alert" className="truncate text-xs text-magenta">{error} Press play to retry.</p>
                 )}
               </div>
+              <HeartButton track={track} />
             </>
           ) : (
             <p className="text-sm text-mute">Nothing playing</p>

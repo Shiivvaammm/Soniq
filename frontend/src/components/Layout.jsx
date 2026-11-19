@@ -4,6 +4,8 @@ import TopBar from "./TopBar";
 import PlayerBar from "./PlayerBar";
 import QueuePanel from "./QueuePanel";
 import LoginPrompt from "./LoginPrompt";
+import AddToPlaylistDialog from "./AddToPlaylistDialog";
+import Toaster from "./Toaster";
 import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 
 export default function Layout() {
@@ -21,6 +23,8 @@ export default function Layout() {
       <QueuePanel />
       <PlayerBar />
       <LoginPrompt />
+      <AddToPlaylistDialog />
+      <Toaster />
     </div>
   );
 }

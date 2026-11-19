@@ -128,4 +128,21 @@ describe("playerStore", () => {
     expect(s.isPlaying).toBe(false);
     expect(audio.src).toBe("");
   });
+    it("restore loads the queue at a position without starting playback", () => {
+    usePlayerStore.getState().restore(tracks, 1, 42);
+    const s = usePlayerStore.getState();
+    expect(s.queue).toEqual(tracks);
+    expect(s.currentIndex).toBe(1);
+    expect(s.currentTime).toBe(42);
+    expect(s.isPlaying).toBe(false);
+    expect(audio.src).toBe("/audio/b.mp3");
+    expect(audio.play).not.toHaveBeenCalled();
+  });
+
+  it("restore seeks to the saved position once the file's metadata loads", () => {
+    usePlayerStore.getState().restore(tracks, 0, 42);
+    audio.currentTime = 0;
+    audio.dispatchEvent(new Event("loadedmetadata"));
+    expect(audio.currentTime).toBe(42);
+  });
 });

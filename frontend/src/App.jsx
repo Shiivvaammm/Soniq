@@ -6,6 +6,7 @@ import Browse from "./pages/Browse";
 import Search from "./pages/Search";
 import TrackDetail from "./pages/TrackDetail";
 import Library from "./pages/Library";
+import PlaylistDetail from "./pages/PlaylistDetail";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
@@ -21,6 +22,7 @@ export default function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route path="/library" element={<Library />} />
+          <Route path="/playlist/:id" element={<PlaylistDetail />} />
         </Route>
 
         <Route element={<GuestRoute />}>
