@@ -76,3 +76,13 @@ def fresh_client(client):
     """A second 'browser' with an empty cookie jar, sharing the same database."""
     with TestClient(app) as c:
         yield c
+
+@pytest.fixture()
+def other_client(fresh_client):
+    """A second, separate logged-in user, for ownership tests."""
+    r = fresh_client.post(
+        "/api/auth/register",
+        json={"email": "other@example.com", "username": "other", "password": "correct-horse-2"},
+    )
+    assert r.status_code == 201
+    return fresh_client

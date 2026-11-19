@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
-from app.routers import auth, tracks
+from app.routers import auth, favourites, playlists, plays, tracks
 
 settings.audio_dir.mkdir(parents=True, exist_ok=True)
 settings.covers_dir.mkdir(parents=True, exist_ok=True)
@@ -41,6 +41,11 @@ app.add_middleware(
 
 app.include_router(auth.router, prefix="/api")
 app.include_router(tracks.router, prefix="/api")
+app.include_router(auth.router, prefix="/api")
+app.include_router(tracks.router, prefix="/api")
+app.include_router(favourites.router, prefix="/api")
+app.include_router(playlists.router, prefix="/api")
+app.include_router(plays.router, prefix="/api")
 
 # Covers are public images; audio is NOT mounted. It goes through the protected /stream.
 app.mount("/media/covers", StaticFiles(directory=settings.covers_dir), name="covers")
