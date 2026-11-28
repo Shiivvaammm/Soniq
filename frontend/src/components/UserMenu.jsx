@@ -30,10 +30,14 @@ export default function UserMenu() {
 
   return (
     <div className="ml-auto flex items-center gap-3 text-sm">
-      <span className="hidden items-center gap-1.5 text-mute sm:flex">
+      <Link
+        to="/profile"
+        aria-label="Your profile"
+        className="flex items-center gap-1.5 text-mute hover:text-neon"
+      >
         <User size={16} />
-        {user?.username}
-      </span>
+        <span className="hidden sm:inline">{user?.username}</span>
+      </Link>
       <button onClick={handleLogout} aria-label="Log out" className="text-mute hover:text-neon">
         <LogOut size={18} />
       </button>

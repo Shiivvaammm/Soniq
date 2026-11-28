@@ -62,7 +62,8 @@ function formatDetail(detail) {
     return detail
       .map((d) => {
         const field = Array.isArray(d.loc) ? d.loc.filter((p) => p !== "body").join(".") : "";
-        return field ? `${field}: ${d.msg}` : d.msg;
+        const message = String(d.msg ?? "").replace(/^Value error, /, "");
+        return field ? `${field}: ${message}` : message;
       })
       .join(". ");
   }

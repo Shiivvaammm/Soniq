@@ -10,6 +10,7 @@ import PlaylistDetail from "./pages/PlaylistDetail";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
+import Profile from "./pages/Profile";
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route path="/library" element={<Library />} />
+          <Route path="/profile" element={<Profile />} />
           <Route path="/playlist/:id" element={<PlaylistDetail />} />
         </Route>
 
