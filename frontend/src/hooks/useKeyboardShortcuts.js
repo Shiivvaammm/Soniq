@@ -41,6 +41,9 @@ export function useKeyboardShortcuts() {
         case "KeyP":
           s.previous();
           break;
+        case "KeyM":
+          s.toggleMute();
+          break;
       }
     };
 

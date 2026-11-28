@@ -1,14 +1,16 @@
-import { Link } from "react-router-dom";
-import { Play, Pause, SkipBack, SkipForward, Volume2, ListMusic } from "lucide-react";
 import { usePlayerStore } from "../stores/playerStore";
 import { useUiStore } from "../stores/uiStore";
 import { formatTime } from "../utils/formatTime";
 import HeartButton from "./HeartButton";
+import { Link } from "react-router-dom";
+import { Play, Pause, SkipBack, SkipForward, ListMusic } from "lucide-react";
+import VolumeControl from "./VolumeControl";
+
 
 export default function PlayerBar() {
-  const {
-    queue, currentIndex, isPlaying, currentTime, duration, volume,error,
-    togglePlay, next, previous, seek, setVolume,
+    const {
+    queue, currentIndex, isPlaying, currentTime, duration, error,
+    togglePlay, next, previous, seek,
   } = usePlayerStore();
   const queueOpen = useUiStore((s) => s.queueOpen);
   const toggleQueue = useUiStore((s) => s.toggleQueue);
@@ -88,19 +90,8 @@ export default function PlayerBar() {
         </div>
 
         {/* Volume (hidden on phones: they use hardware volume) */}
-        <div className="hidden items-center justify-end gap-2 md:flex">
-          <Volume2 size={18} className="text-mute" />
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.01}
-            value={volume}
-            onChange={(e) => setVolume(Number(e.target.value))}
-            onPointerUp={blurOnRelease}
-            className="w-24"
-            aria-label="Volume"
-          />
+        <div className="hidden items-center justify-end md:flex">
+          <VolumeControl />
         </div>
       </div>
     </footer>

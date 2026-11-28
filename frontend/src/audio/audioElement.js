@@ -1,8 +1,8 @@
+import { readVolume } from "./volumeStorage";
 
 export const audio = new Audio();
 
-// Send authentication cookies with cross-origin audio requests.
-audio.crossOrigin = "use-credentials";
-
+// Required so AnalyserNode receives real data (instead of silence).
+audio.crossOrigin = "anonymous";
 audio.preload = "metadata";
-audio.volume = 0.8;
+audio.volume = readVolume(); // the level you left it at last time

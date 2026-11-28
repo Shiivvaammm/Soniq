@@ -51,3 +51,43 @@ input[type="range"]::-moz-range-thumb {
   border-radius: 50%;
   background: var(--color-neon);
 }
+
+/* ---------- Filled slider: coloured progress, thumb appears on hover/focus/drag ---------- */
+input[type="range"].fill-slider {
+  background: linear-gradient(
+    to right,
+    var(--color-neon) var(--fill, 0%),
+    var(--color-edge) var(--fill, 0%)
+  );
+  transition: box-shadow 0.15s ease;
+}
+input[type="range"].fill-slider:hover {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-neon) 45%, transparent);
+}
+input[type="range"].fill-slider:focus-visible {
+  outline: 2px solid var(--color-neon);
+  outline-offset: 6px;
+}
+
+input[type="range"].fill-slider::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  transform: scale(0);
+  transition: transform 0.15s ease;
+}
+input[type="range"].fill-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  transform: scale(0);
+  transition: transform 0.15s ease;
+}
+input[type="range"].fill-slider:hover::-webkit-slider-thumb,
+input[type="range"].fill-slider:focus-visible::-webkit-slider-thumb,
+input[type="range"].fill-slider:active::-webkit-slider-thumb {
+  transform: scale(1);
+}
+input[type="range"].fill-slider:hover::-moz-range-thumb,
+input[type="range"].fill-slider:focus-visible::-moz-range-thumb,
+input[type="range"].fill-slider:active::-moz-range-thumb {
+  transform: scale(1);
+}

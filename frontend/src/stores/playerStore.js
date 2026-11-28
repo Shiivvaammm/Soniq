@@ -3,6 +3,7 @@ import { audio } from "../audio/audioElement";
 import { ensureAudioEngine } from "../audio/audioEngine"; // (Stage 3) delete if you haven't done Stage 3
 import { useAuthStore } from "./authStore";
 import { useUiStore } from "./uiStore";
+import { writeVolume } from "../audio/volumeStorage";
 
 export const usePlayerStore = create((set, get) => ({
   queue: [],
@@ -11,6 +12,7 @@ export const usePlayerStore = create((set, get) => ({
   currentTime: 0,
   duration: 0,
   volume: audio.volume,
+  lastVolume: audio.volume > 0 ? audio.volume : 0.8, // the level to return to when unmuting
   error: null,
 
   setQueueAndPlay: (tracks, startIndex = 0) => {
@@ -70,7 +72,17 @@ export const usePlayerStore = create((set, get) => ({
 
   setVolume: (v) => {
     audio.volume = v;
-    set({ volume: v });
+    writeVolume(v);
+    set((s) => ({ volume: v, lastVolume: v > 0 ? v : s.lastVolume }));
+  },
+
+  toggleMute: () => {
+    const { volume, lastVolume, setVolume } = get();
+    if (volume > 0) {
+      setVolume(0); // lastVolume keeps the level we're leaving
+    } else {
+      setVolume(lastVolume > 0 ? lastVolume : 0.5);
+    }
   },
 
   // Used on logout or when the session dies: silence and unload everything.

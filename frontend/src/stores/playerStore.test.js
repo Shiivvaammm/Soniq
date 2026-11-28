@@ -146,3 +146,38 @@ describe("playerStore", () => {
     expect(audio.currentTime).toBe(42);
   });
 });
+describe("volume", () => {
+  beforeEach(() => {
+    audio.volume = 0.8;
+    usePlayerStore.setState({ volume: 0.8, lastVolume: 0.8 });
+  });
+
+  it("toggleMute silences the audio and remembers the level", () => {
+    usePlayerStore.getState().setVolume(0.6);
+    usePlayerStore.getState().toggleMute();
+    const s = usePlayerStore.getState();
+    expect(s.volume).toBe(0);
+    expect(audio.volume).toBe(0);
+    expect(s.lastVolume).toBe(0.6);
+  });
+
+  it("toggleMute again restores the previous level", () => {
+    usePlayerStore.getState().setVolume(0.6);
+    usePlayerStore.getState().toggleMute();
+    usePlayerStore.getState().toggleMute();
+    expect(usePlayerStore.getState().volume).toBe(0.6);
+    expect(audio.volume).toBe(0.6);
+  });
+
+  it("unmuting with nothing remembered falls back to 50%", () => {
+    usePlayerStore.setState({ volume: 0, lastVolume: 0 });
+    usePlayerStore.getState().toggleMute();
+    expect(usePlayerStore.getState().volume).toBe(0.5);
+  });
+
+  it("dragging the slider to zero keeps the last audible level", () => {
+    usePlayerStore.getState().setVolume(0.4);
+    usePlayerStore.getState().setVolume(0);
+    expect(usePlayerStore.getState().lastVolume).toBe(0.4);
+  });
+});
