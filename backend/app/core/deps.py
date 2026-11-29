@@ -19,3 +19,10 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     if user is None or not user.is_active:
         raise HTTPException(status_code=401, detail="Not authenticated")
     return user
+
+
+def require_creator(user: User = Depends(get_current_user)) -> User:
+    """Gatekeeper for creator-only routes. Enforces role on the backend."""
+    if user.role != "creator":
+        raise HTTPException(status_code=403, detail="Creator account required")
+    return user

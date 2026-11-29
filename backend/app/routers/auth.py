@@ -104,9 +104,7 @@ def _invalid_credentials() -> HTTPException:
     return HTTPException(status_code=401, detail="Invalid email or password")
 
 
-# ---------- endpoints ----------
-@router.post("/register", response_model=UserOut, status_code=201)
-def register(body: RegisterIn, response: Response, db: Session = Depends(get_db)):
+def _register_user(body: RegisterIn, response: Response, db: Session, role: str) -> User:
     email = body.email.lower()
 
     if db.scalar(select(User.id).where(User.email == email)):
@@ -118,6 +116,7 @@ def register(body: RegisterIn, response: Response, db: Session = Depends(get_db)
         email=email,
         username=body.username,
         password_hash=hash_password(body.password),
+        role=role,
     )
     db.add(user)
     try:
@@ -130,8 +129,7 @@ def register(body: RegisterIn, response: Response, db: Session = Depends(get_db)
     return user
 
 
-@router.post("/login", response_model=UserOut)
-def login(body: LoginIn, response: Response, db: Session = Depends(get_db)):
+def _authenticate_user(body: LoginIn, db: Session) -> User:
     user = db.scalar(select(User).where(User.email == body.email.lower()))
 
     if user is None:
@@ -143,10 +141,41 @@ def login(body: LoginIn, response: Response, db: Session = Depends(get_db)):
     if needs_rehash(user.password_hash):  # upgrades old hashes if settings get stronger
         user.password_hash = hash_password(body.password)
 
+    return user
+
+
+# ---------- listener endpoints ----------
+@router.post("/register", response_model=UserOut, status_code=201)
+def register(body: RegisterIn, response: Response, db: Session = Depends(get_db)):
+    return _register_user(body, response, db, role="listener")
+
+
+@router.post("/login", response_model=UserOut)
+def login(body: LoginIn, response: Response, db: Session = Depends(get_db)):
+    user = _authenticate_user(body, db)
     _issue_session(response, db, user)
     return user
 
 
+# ---------- creator endpoints ----------
+@router.post("/creator/register", response_model=UserOut, status_code=201)
+def creator_register(body: RegisterIn, response: Response, db: Session = Depends(get_db)):
+    return _register_user(body, response, db, role="creator")
+
+
+@router.post("/creator/login", response_model=UserOut)
+def creator_login(body: LoginIn, response: Response, db: Session = Depends(get_db)):
+    user = _authenticate_user(body, db)
+    if user.role != "creator":
+        raise HTTPException(
+            status_code=403,
+            detail="This account is registered as a listener, not a creator",
+        )
+    _issue_session(response, db, user)
+    return user
+
+
+# ---------- session endpoints ----------
 @router.post("/refresh", response_model=UserOut)
 def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
     raw = request.cookies.get(REFRESH_COOKIE)
