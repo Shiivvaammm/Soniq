@@ -1,6 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowDown, ArrowLeft, ArrowUp, Globe, Lock, Pencil, Play, Trash2, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  Globe,
+  ListMusic,
+  Lock,
+  Pencil,
+  Play,
+  Trash2,
+  X,
+} from "lucide-react";
 import { ApiError } from "../api/client";
 import {
   deletePlaylist,
@@ -19,7 +30,7 @@ import TrackRow from "../components/TrackRow";
 import { EmptyState, ErrorState, Loading } from "../components/States";
 
 const iconButton =
-  "grid h-8 w-8 place-items-center rounded-full text-mute transition hover:text-neon disabled:opacity-30 disabled:hover:text-mute";
+  "grid h-8 w-8 place-items-center rounded-full text-mute transition hover:bg-void/60 hover:text-neon disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-mute";
 
 const toast = (message) => useToastStore.getState().push(message);
 
@@ -35,7 +46,7 @@ function EditForm({ playlist, busy, onSave, onCancel }) {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-lg border border-edge bg-panel p-4">
+    <form onSubmit={submit} className="glass-panel space-y-4 rounded-2xl p-5">
       <FormField
         id="playlist-name"
         label="Name"
@@ -54,7 +65,7 @@ function EditForm({ playlist, busy, onSave, onCancel }) {
           maxLength={500}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className="w-full rounded-md border border-edge bg-panel px-3 py-2 text-sm outline-none focus:border-neon"
+          className="w-full rounded-md border border-edge bg-panel px-3 py-2 text-sm outline-none transition focus:border-neon"
         />
       </div>
       <label className="flex items-center gap-2 text-sm">
@@ -62,6 +73,7 @@ function EditForm({ playlist, busy, onSave, onCancel }) {
           type="checkbox"
           checked={isPublic}
           onChange={(e) => setIsPublic(e.target.checked)}
+          className="h-4 w-4 accent-neon"
         />
         Public (any signed-in listener can view it)
       </label>
@@ -69,7 +81,7 @@ function EditForm({ playlist, busy, onSave, onCancel }) {
         <button
           type="submit"
           disabled={busy}
-          className="rounded-full bg-neon px-5 py-2 text-sm font-medium text-void disabled:opacity-60"
+          className="rounded-full bg-neon px-5 py-2 text-sm font-medium text-void transition hover:brightness-110 disabled:opacity-60"
         >
           Save
         </button>
@@ -93,12 +105,13 @@ export default function PlaylistDetail() {
 
   useEffect(() => {
     let cancelled = false;
-    setState({ status: "loading", playlist: null });
-    setEditing(false);
-    setConfirmingDelete(false);
-
     fetchPlaylist(id)
-      .then((playlist) => !cancelled && setState({ status: "ready", playlist }))
+      .then((playlist) => {
+        if (cancelled) return;
+        setEditing(false);
+        setConfirmingDelete(false);
+        setState({ status: "ready", playlist });
+      })
       .catch((err) => {
         if (cancelled) return;
         // 404: it doesn't exist, or it's someone else's private playlist (we can't tell, by design).
@@ -197,7 +210,7 @@ export default function PlaylistDetail() {
     <div className="space-y-6">
       <Link
         to="/library"
-        className="inline-flex items-center gap-2 text-sm text-mute hover:text-neon"
+        className="inline-flex items-center gap-2 text-sm text-mute transition hover:text-neon"
       >
         <ArrowLeft size={16} /> Library
       </Link>
@@ -210,76 +223,89 @@ export default function PlaylistDetail() {
           onCancel={() => setEditing(false)}
         />
       ) : (
-        <header className="space-y-2">
-          <h2 className="font-display text-2xl tracking-wider md:text-3xl">{p.name}</h2>
-          {p.description && <p className="max-w-2xl text-mute">{p.description}</p>}
-          <p className="flex items-center gap-2 text-xs text-mute">
-            {p.is_public ? <Globe size={12} /> : <Lock size={12} />}
-            {p.is_public ? "Public" : "Private"} · by {p.owner} · {p.track_count}{" "}
-            {p.track_count === 1 ? "track" : "tracks"}
-          </p>
+        <header className="glass-panel flex flex-col justify-between gap-6 rounded-2xl p-6 md:flex-row md:items-center">
+          <div className="flex items-start gap-4">
+            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-neon/40 bg-gradient-to-br from-neon/20 to-magenta/20 text-neon shadow-[0_0_20px_rgba(0,229,255,0.2)]">
+              <ListMusic size={28} />
+            </div>
+            <div className="min-w-0 space-y-1.5">
+              <h2 className="font-display text-2xl tracking-wider md:text-3xl">{p.name}</h2>
+              {p.description && <p className="max-w-2xl text-sm text-mute">{p.description}</p>}
+              <p className="flex flex-wrap items-center gap-2 text-xs text-mute">
+                <span className="inline-flex items-center gap-1 rounded-full border border-edge bg-void/60 px-2.5 py-0.5">
+                  {p.is_public ? <Globe size={11} /> : <Lock size={11} />}
+                  {p.is_public ? "Public" : "Private"}
+                </span>
+                <span>by {p.owner}</span>
+                <span>·</span>
+                <span>
+                  {p.track_count} {p.track_count === 1 ? "track" : "tracks"}
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              onClick={() => setQueueAndPlay(p.tracks, 0)}
+              disabled={p.tracks.length === 0}
+              className="inline-flex items-center gap-2 rounded-full bg-neon px-6 py-2.5 text-sm font-medium text-void shadow-[0_0_18px_var(--color-neon)] transition hover:brightness-110 disabled:opacity-50"
+            >
+              <Play size={17} className="translate-x-0.5" /> Play all
+            </button>
+
+            {p.is_owner && (
+              <>
+                <button
+                  onClick={() => setEditing(true)}
+                  className="inline-flex items-center gap-2 rounded-full border border-edge bg-void/60 px-4 py-2 text-sm transition hover:border-neon/60 hover:text-neon"
+                >
+                  <Pencil size={14} /> Edit
+                </button>
+
+                {confirmingDelete ? (
+                  <span className="flex items-center gap-3 text-sm">
+                    Delete?
+                    <button
+                      onClick={removePlaylist}
+                      disabled={busy}
+                      className="rounded-full bg-magenta px-4 py-1.5 text-xs font-medium text-void disabled:opacity-60"
+                    >
+                      Yes, delete
+                    </button>
+                    <button
+                      onClick={() => setConfirmingDelete(false)}
+                      className="text-xs text-mute hover:text-ink"
+                    >
+                      Cancel
+                    </button>
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => setConfirmingDelete(true)}
+                    className="inline-flex items-center gap-2 rounded-full border border-edge bg-void/60 px-4 py-2 text-sm text-mute transition hover:border-magenta/60 hover:text-magenta"
+                  >
+                    <Trash2 size={14} /> Delete
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </header>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          onClick={() => setQueueAndPlay(p.tracks, 0)}
-          disabled={p.tracks.length === 0}
-          className="inline-flex items-center gap-2 rounded-full bg-neon px-6 py-2.5 font-medium text-void shadow-[0_0_16px_var(--color-neon)] disabled:opacity-50"
-        >
-          <Play size={18} /> Play all
-        </button>
-
-        {p.is_owner && !editing && (
-          <>
-            <button
-              onClick={() => setEditing(true)}
-              className="inline-flex items-center gap-2 rounded-full border border-edge px-4 py-2 text-sm hover:border-neon"
-            >
-              <Pencil size={14} /> Edit
-            </button>
-
-            {confirmingDelete ? (
-              <span className="flex items-center gap-3 text-sm">
-                Delete this playlist?
-                <button
-                  onClick={removePlaylist}
-                  disabled={busy}
-                  className="rounded-full bg-magenta px-4 py-1.5 font-medium text-void disabled:opacity-60"
-                >
-                  Yes, delete
-                </button>
-                <button
-                  onClick={() => setConfirmingDelete(false)}
-                  className="text-mute hover:text-ink"
-                >
-                  Cancel
-                </button>
-              </span>
-            ) : (
-              <button
-                onClick={() => setConfirmingDelete(true)}
-                className="inline-flex items-center gap-2 rounded-full border border-edge px-4 py-2 text-sm text-mute hover:border-magenta hover:text-magenta"
-              >
-                <Trash2 size={14} /> Delete
-              </button>
-            )}
-          </>
-        )}
-      </div>
-
       {p.tracks.length === 0 ? (
-        <p className="text-mute">
+        <EmptyState title="This playlist is empty">
           {p.is_owner
-            ? "This playlist is empty. Use the add-to-playlist button on any track."
-            : "This playlist is empty."}
-        </p>
+            ? "Use the add-to-playlist button on any track to start building it."
+            : "No tracks have been added yet."}
+        </EmptyState>
       ) : (
-        <ul className="divide-y divide-edge rounded-lg border border-edge bg-panel">
+        <ul className="glass-panel divide-y divide-edge overflow-hidden rounded-2xl">
           {p.tracks.map((t, i) => (
             <TrackRow key={t.id} track={t} queue={p.tracks} index={i}>
               {p.is_owner && (
-                <div className="flex items-center">
+                <div className="flex items-center gap-1">
                   <button
                     onClick={() => move(i, i - 1)}
                     disabled={busy || i === 0}

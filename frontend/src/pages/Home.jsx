@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { Play, Pause, Sparkles, Compass, Disc3 } from "lucide-react";
+import { motion } from "framer-motion";
+import { Play, Pause, Sparkles, Compass, Disc3, Flame, Radio } from "lucide-react";
 import { useTracks } from "../hooks/useTracks";
 import { usePlayerStore } from "../stores/playerStore";
 import { getGenres } from "../utils/search";
@@ -15,55 +16,85 @@ export default function Home() {
   const isPlaying = usePlayerStore((s) => s.isPlaying);
 
   const genres = useMemo(() => getGenres(tracks), [tracks]);
-  const featured = tracks[0];
+
+  const trending = useMemo(
+    () =>
+      [...tracks]
+        .sort((a, b) => (b.playCount ?? 0) - (a.playCount ?? 0))
+        .slice(0, 5),
+    [tracks]
+  );
+
+  const quickPicks = useMemo(() => tracks.slice(0, 6), [tracks]);
+
+  const featured = trending[0] ?? tracks[0];
+  const featuredIndex = featured ? tracks.findIndex((t) => t.id === featured.id) : -1;
   const featuredActive = featured && currentId === featured.id;
   const featuredPlaying = featuredActive && isPlaying;
 
   const handleFeaturedPlay = () => {
-    if (!featured) return;
+    if (!featured || featuredIndex < 0) return;
     if (featuredActive) togglePlay();
-    else setQueueAndPlay(tracks, 0);
+    else setQueueAndPlay(tracks, featuredIndex);
   };
 
   return (
     <div className="space-y-10">
-      {/* Hero Spotlight */}
-      <section className="glass-panel relative overflow-hidden rounded-2xl p-6 md:p-8">
+      {/* Studio Hero Stage */}
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35 }}
+        className="glass-panel relative overflow-hidden rounded-2xl p-6 md:p-9"
+      >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-neon/10 blur-3xl"
+          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-neon/15 blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-magenta/10 blur-3xl"
+          className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-magenta/15 blur-3xl"
         />
 
-        <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-          <div className="max-w-xl space-y-3">
-            <p className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.28em] text-magenta">
-              <Sparkles size={14} />
-              Immersive 3D Audio
-            </p>
-            <h2 className="font-display text-3xl leading-tight tracking-wide md:text-4xl">
-              Feel every beat in <span className="text-neon">3D</span>
+        <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
+          <div className="max-w-xl space-y-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-magenta/40 bg-magenta/10 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.22em] text-magenta">
+                <Sparkles size={12} />
+                Immersive 3D Audio
+              </span>
+              {!loading && tracks.length > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-void/60 px-3 py-1 text-[11px] text-mute">
+                  <Radio size={12} className="text-neon" />
+                  {tracks.length} Tracks · {genres.length} Genres
+                </span>
+              )}
+            </div>
+
+            <h2 className="font-display text-3xl leading-tight tracking-wide md:text-5xl">
+              Feel every beat in{" "}
+              <span className="bg-gradient-to-r from-neon to-magenta bg-clip-text text-transparent">
+                3D
+              </span>
             </h2>
+
             <p className="text-sm leading-relaxed text-mute md:text-base">
-              Stream music powered by a real-time Web Audio visualiser. Drop the needle on any
-              track to watch the vinyl, tonearm, and room react to every frequency.
+              Stream high-energy tracks powered by a real-time Web Audio visualiser. Drop the
+              needle on any record and watch the turntable, particles, and lighting react live.
             </p>
 
             {featured && (
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
                   onClick={handleFeaturedPlay}
-                  className="inline-flex items-center gap-2 rounded-full bg-neon px-5 py-2.5 text-sm font-medium text-void shadow-[0_0_20px_rgba(0,229,255,0.4)] transition hover:brightness-110"
+                  className="inline-flex items-center gap-2 rounded-full bg-neon px-6 py-2.5 text-sm font-semibold text-void shadow-[0_0_24px_rgba(0,229,255,0.45)] transition hover:scale-[1.02] hover:brightness-110"
                 >
-                  {featuredPlaying ? <Pause size={16} /> : <Play size={16} />}
+                  {featuredPlaying ? <Pause size={16} /> : <Play size={16} className="translate-x-0.5" />}
                   {featuredPlaying ? "Pause Spotlight" : `Play "${featured.title}"`}
                 </button>
                 <Link
                   to={`/track/${featured.id}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-edge bg-void/60 px-5 py-2.5 text-sm text-ink transition hover:border-neon/60 hover:text-neon"
+                  className="inline-flex items-center gap-2 rounded-full border border-edge bg-void/70 px-5 py-2.5 text-sm text-ink transition hover:border-neon/60 hover:text-neon"
                 >
                   <Disc3 size={16} />
                   Open 3D Deck
@@ -75,29 +106,98 @@ export default function Home() {
           {featured && (
             <Link
               to={`/track/${featured.id}`}
-              className="group flex items-center gap-4 rounded-xl border border-edge bg-void/60 p-3 transition hover:border-neon/60 lg:w-80"
+              className="group relative flex items-center gap-4 rounded-2xl border border-edge bg-void/75 p-4 backdrop-blur transition hover:border-neon/60 hover:shadow-[0_0_28px_rgba(0,229,255,0.16)] lg:w-96"
             >
-              <img
-                src={featured.cover}
-                alt=""
-                className="h-20 w-20 shrink-0 rounded-lg object-cover transition duration-300 group-hover:scale-105"
-              />
-              <div className="min-w-0">
-                <p className="text-[11px] uppercase tracking-wider text-neon">Now Featured</p>
-                <p className="mt-0.5 truncate font-medium text-ink">{featured.title}</p>
+              <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-edge">
+                <img
+                  src={featured.cover}
+                  alt=""
+                  className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
+                />
+                <span className="absolute inset-0 bg-gradient-to-t from-void/60 via-transparent to-transparent" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-neon">
+                  Spotlight Track
+                </p>
+                <p className="truncate font-display text-base text-ink group-hover:text-neon">
+                  {featured.title}
+                </p>
                 <p className="truncate text-xs text-mute">{featured.artist}</p>
-                {featured.genre && (
-                  <span className="mt-1.5 inline-block rounded-full border border-edge px-2 py-0.5 text-[10px] text-mute">
-                    {featured.genre}
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {featured.genre && (
+                    <span className="rounded-full border border-edge bg-panel px-2 py-0.5 text-[10px] text-mute">
+                      {featured.genre}
+                    </span>
+                  )}
+                  <span className="text-[10px] text-magenta">Launch 3D →</span>
+                </div>
               </div>
             </Link>
           )}
         </div>
-      </section>
+      </motion.section>
 
-      {/* Quick Genre Discovery */}
+      {/* Quick Picks Strip */}
+      {!loading && !error && quickPicks.length > 0 && (
+        <section className="space-y-3">
+          <h3 className="font-display text-sm uppercase tracking-widest text-mute">
+            Quick Picks
+          </h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {quickPicks.map((track) => {
+              const idx = tracks.findIndex((t) => t.id === track.id);
+              const active = currentId === track.id;
+              const playing = active && isPlaying;
+              return (
+                <div
+                  key={track.id}
+                  className={`group flex items-center justify-between gap-3 rounded-xl border p-2.5 transition ${
+                    active
+                      ? "border-neon/60 bg-neon/10"
+                      : "border-edge bg-panel/70 hover:border-neon/40 hover:bg-panel"
+                  }`}
+                >
+                  <button
+                    onClick={() => (active ? togglePlay() : setQueueAndPlay(tracks, idx))}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  >
+                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg">
+                      <img src={track.cover} alt="" className="h-full w-full object-cover" />
+                      <span
+                        className={`absolute inset-0 grid place-items-center bg-void/60 transition ${
+                          active ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                        }`}
+                      >
+                        {playing ? (
+                          <Pause size={16} className="text-neon" />
+                        ) : (
+                          <Play size={16} className="translate-x-0.5 text-neon" />
+                        )}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <p className={`truncate text-sm font-medium ${active ? "text-neon" : "text-ink"}`}>
+                        {track.title}
+                      </p>
+                      <p className="truncate text-xs text-mute">{track.artist}</p>
+                    </div>
+                  </button>
+                  <Link
+                    to={`/track/${track.id}`}
+                    aria-label={`Open 3D view for ${track.title}`}
+                    className="shrink-0 rounded-lg p-2 text-mute transition hover:bg-void/60 hover:text-neon"
+                  >
+                    <Disc3 size={16} />
+                  </Link>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Explore Genres */}
       {!loading && !error && genres.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
@@ -114,12 +214,23 @@ export default function Home() {
               <Link
                 key={g}
                 to={`/browse?genre=${encodeURIComponent(g)}`}
-                className="rounded-full border border-edge bg-panel/70 px-3.5 py-1.5 text-xs text-mute transition hover:border-neon/60 hover:bg-neon/10 hover:text-neon"
+                className="rounded-full border border-edge bg-panel/70 px-4 py-1.5 text-xs font-medium text-mute transition hover:border-neon/60 hover:bg-neon/10 hover:text-neon hover:shadow-[0_0_12px_rgba(0,229,255,0.18)]"
               >
                 {g}
               </Link>
             ))}
           </div>
+        </section>
+      )}
+
+      {/* Trending / Most Played */}
+      {!loading && !error && trending.some((t) => (t.playCount ?? 0) > 0) && (
+        <section className="space-y-4">
+          <div className="flex items-center gap-2">
+            <Flame size={18} className="text-magenta" />
+            <h3 className="font-display text-lg tracking-wider">Trending Now</h3>
+          </div>
+          <TrackGrid tracks={trending} />
         </section>
       )}
 
