@@ -29,7 +29,7 @@ export default function SceneViewport({ track }) {
   return (
     <div
       ref={wrapRef}
-      className="relative aspect-[4/3] overflow-hidden rounded-xl border border-edge bg-void md:aspect-video"
+      className="relative aspect-[4/3] max-h-[58vh] w-full overflow-hidden rounded-2xl border border-edge bg-void shadow-[0_0_32px_rgba(0,0,0,0.6)] md:aspect-video"
     >
       {webgl ? (
         <SceneBoundary

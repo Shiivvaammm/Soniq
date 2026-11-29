@@ -1,9 +1,9 @@
-
 import { Link, useParams } from "react-router-dom";
 import { Play, Pause, ArrowLeft, ExternalLink } from "lucide-react";
 
 import { useTracks } from "../hooks/useTracks";
 import { usePlayerStore } from "../stores/playerStore";
+import { formatTime } from "../utils/formatTime";
 
 import { Loading, ErrorState, EmptyState } from "../components/States";
 import SceneViewport from "../components/SceneViewport";
@@ -12,39 +12,23 @@ import AddToPlaylistButton from "../components/AddToPlaylistButton";
 
 export default function TrackDetail() {
   const { id } = useParams();
-
   const { tracks, loading, error } = useTracks();
 
-  const setQueueAndPlay = usePlayerStore(
-    (s) => s.setQueueAndPlay
-  );
+  const setQueueAndPlay = usePlayerStore((s) => s.setQueueAndPlay);
   const togglePlay = usePlayerStore((s) => s.togglePlay);
-  const currentId = usePlayerStore(
-    (s) => s.queue[s.currentIndex]?.id
-  );
+  const currentId = usePlayerStore((s) => s.queue[s.currentIndex]?.id);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
 
-  if (loading) {
-    return <Loading label="Loading track" />;
-  }
+  if (loading) return <Loading label="Loading track" />;
+  if (error) return <ErrorState message={error} />;
 
-  if (error) {
-    return <ErrorState message={error} />;
-  }
-
-  const index = tracks.findIndex(
-    (t) => String(t.id) === id
-  );
-
+  const index = tracks.findIndex((t) => String(t.id) === id);
   const track = tracks[index];
 
   if (!track) {
     return (
       <EmptyState title="Track not found">
-        <Link
-          to="/"
-          className="text-neon hover:underline"
-        >
+        <Link to="/" className="text-neon hover:underline">
           Back to Home
         </Link>
       </EmptyState>
@@ -54,16 +38,13 @@ export default function TrackDetail() {
   const active = currentId === track.id;
   const showPause = active && isPlaying;
 
-  const handlePlay = () =>
-    active
-      ? togglePlay()
-      : setQueueAndPlay(tracks, index);
+  const handlePlay = () => (active ? togglePlay() : setQueueAndPlay(tracks, index));
 
   return (
     <div className="space-y-6">
       <Link
         to="/"
-        className="inline-flex items-center gap-2 text-sm text-mute hover:text-neon"
+        className="inline-flex items-center gap-2 text-sm text-mute transition hover:text-neon"
       >
         <ArrowLeft size={16} />
         Back
@@ -71,39 +52,41 @@ export default function TrackDetail() {
 
       <SceneViewport track={track} />
 
-      <div className="flex items-center gap-3">
-        <HeartButton
-          track={track}
-          size={20}
-          className="border border-edge"
-        />
+      <div className="glass-panel flex flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="truncate font-display text-xl tracking-wide text-ink md:text-2xl">
+              {track.title}
+            </h2>
+            {track.genre && (
+              <span className="rounded-full border border-neon/30 bg-neon/10 px-2.5 py-0.5 text-xs text-neon">
+                {track.genre}
+              </span>
+            )}
+          </div>
+          <p className="text-sm text-mute">
+            {track.artist}
+            {track.album ? ` · ${track.album}` : ""}
+            {track.duration ? ` · ${formatTime(track.duration)}` : ""}
+          </p>
+        </div>
 
-        <AddToPlaylistButton
-          track={track}
-          size={20}
-          className="border border-edge"
-        />
-
-        <button
-          onClick={handlePlay}
-          className="inline-flex items-center gap-2 rounded-full bg-neon px-6 py-2.5 font-medium text-void shadow-[0_0_16px_var(--color-neon)]"
-        >
-          {showPause ? (
-            <Pause size={18} />
-          ) : (
-            <Play size={18} />
-          )}
-
-          {showPause ? "Pause" : "Play"}
-        </button>
+        <div className="flex shrink-0 items-center gap-3">
+          <HeartButton track={track} size={20} className="border border-edge" />
+          <AddToPlaylistButton track={track} size={20} className="border border-edge" />
+          <button
+            onClick={handlePlay}
+            className="inline-flex items-center gap-2 rounded-full bg-neon px-6 py-2.5 font-medium text-void shadow-[0_0_18px_var(--color-neon)] transition hover:brightness-110"
+          >
+            {showPause ? <Pause size={18} /> : <Play size={18} className="translate-x-0.5" />}
+            {showPause ? "Pause" : "Play"}
+          </button>
+        </div>
       </div>
 
-      <div className="rounded-lg border border-edge bg-panel p-4 text-sm">
+      <div className="glass-panel flex flex-wrap items-center justify-between gap-3 rounded-xl p-4 text-sm">
         <p className="text-mute">
-          Licence:{" "}
-          <span className="text-ink">
-            {track.license}
-          </span>
+          Licence: <span className="text-ink">{track.license || "Not specified"}</span>
         </p>
 
         {track.sourceUrl && (
@@ -111,7 +94,7 @@ export default function TrackDetail() {
             href={track.sourceUrl}
             target="_blank"
             rel="noreferrer"
-            className="mt-2 inline-flex items-center gap-1 text-neon hover:underline"
+            className="inline-flex items-center gap-1.5 text-neon hover:underline"
           >
             Source
             <ExternalLink size={14} />

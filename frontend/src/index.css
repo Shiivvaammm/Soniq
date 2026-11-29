@@ -21,9 +21,68 @@ body,
 
 body {
   margin: 0;
-  background: var(--color-void);
+  background-color: var(--color-void);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(0, 229, 255, 0.08), transparent 60%),
+    radial-gradient(ellipse 60% 45% at 85% 0%, rgba(255, 43, 214, 0.06), transparent 60%);
+  background-attachment: fixed;
   color: var(--color-ink);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle dark scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-void);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-edge);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2b344d;
+}
+
+/* Reusable futuristic surface & glow utilities */
+.glass-panel {
+  background: linear-gradient(145deg, rgba(13, 16, 24, 0.88), rgba(8, 10, 16, 0.92));
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--color-edge);
+}
+
+.neon-glow {
+  box-shadow: 0 0 22px rgba(0, 229, 255, 0.25);
+}
+
+/* Skeleton shimmer for cold-start & async loading */
+@keyframes soniq-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(28, 34, 51, 0.45) 25%,
+    rgba(45, 55, 82, 0.65) 50%,
+    rgba(28, 34, 51, 0.45) 75%
+  );
+  background-size: 200% 100%;
+  animation: soniq-shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+  }
 }
 
 /* Custom range slider look (used by seek + volume) */

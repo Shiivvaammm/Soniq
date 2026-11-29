@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useTracks } from "../hooks/useTracks";
 import { getGenres } from "../utils/search";
 import TrackGrid from "../components/TrackGrid";
-import { Loading, ErrorState, EmptyState } from "../components/States";
+import { TrackGridSkeleton, ErrorState, EmptyState } from "../components/States";
 
 export default function Browse() {
   const [params, setParams] = useSearchParams();
@@ -14,14 +14,23 @@ export default function Browse() {
 
   const chip = (active) =>
     `rounded-full border px-4 py-1.5 text-sm transition ${
-      active ? "border-neon bg-neon/10 text-neon" : "border-edge text-mute hover:text-ink"
+      active
+        ? "border-neon bg-neon/10 text-neon shadow-[0_0_12px_rgba(0,229,255,0.18)]"
+        : "border-edge bg-panel/60 text-mute hover:border-neon/40 hover:text-ink"
     }`;
 
   return (
     <div className="space-y-6">
-      <h2 className="font-display text-2xl tracking-wider">Browse</h2>
+      <div className="flex items-baseline justify-between">
+        <h2 className="font-display text-2xl tracking-wider">Browse</h2>
+        {!loading && !error && (
+          <span className="text-xs text-mute">
+            {visible.length} {visible.length === 1 ? "track" : "tracks"}
+          </span>
+        )}
+      </div>
 
-      {loading && <Loading label="Loading tracks" />}
+      {loading && <TrackGridSkeleton count={10} />}
       {error && <ErrorState message={error} />}
 
       {!loading && !error && (

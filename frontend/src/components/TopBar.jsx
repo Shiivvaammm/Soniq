@@ -19,20 +19,20 @@ export default function TopBar() {
   };
 
   return (
-    <header className="sticky top-0 z-10 border-b border-edge bg-void/80 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-edge bg-void/80 backdrop-blur-xl">
       <div className="flex items-center gap-4 px-4 py-3 md:px-6">
         <span className="font-display text-lg tracking-[0.25em] text-neon md:hidden">
           SONIQ
         </span>
         <div className="relative max-w-md flex-1">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-mute" />
           <input
             type="search"
             value={query}
             onChange={handleChange}
             placeholder="Search tracks, artists, genres"
             aria-label="Search"
-            className="w-full rounded-full border border-edge bg-panel py-2 pl-9 pr-4 text-sm outline-none placeholder:text-mute focus:border-neon"
+            className="w-full rounded-full border border-edge bg-panel/80 py-2 pl-10 pr-4 text-sm outline-none transition placeholder:text-mute focus:border-neon focus:shadow-[0_0_16px_rgba(0,229,255,0.18)]"
           />
         </div>
         <UserMenu />
@@ -47,7 +47,9 @@ export default function TopBar() {
             end={to === "/"}
             aria-label={label}
             className={({ isActive }) =>
-              `flex-1 py-2 text-center ${isActive ? "text-neon" : "text-mute"}`
+              `flex-1 border-b-2 py-2.5 text-center transition ${
+                isActive ? "border-neon text-neon" : "border-transparent text-mute"
+              }`
             }
           >
             <Icon size={20} className="mx-auto" />
