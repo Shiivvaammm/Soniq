@@ -56,7 +56,7 @@ function StatCard({ icon: Icon, label, value, accent = "text-neon" }) {
 
 export default function CreatorDashboard() {
   const user = useAuthStore((s) => s.user);
-  const addToast = useToastStore((s) => s.add);
+  const addToast = useToastStore((s) => s.push);
 
   const [tab, setTab] = useState("tracks"); // "tracks" | "upload"
   const [stats, setStats] = useState(null);
