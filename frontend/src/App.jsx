@@ -13,18 +13,8 @@ import CreatorLogin from "./pages/CreatorLogin";
 import CreatorRegister from "./pages/CreatorRegister";
 import NotFound from "./pages/NotFound";
 import Profile from "./pages/Profile";
+import CreatorDashboard from "./pages/CreatorDashboard";
 
-function CreatorPlaceholder() {
-  return (
-    <div className="glass-panel rounded-2xl p-8">
-      <p className="text-xs uppercase tracking-[0.25em] text-magenta">Creator Studio</p>
-      <h2 className="mt-2 font-display text-2xl tracking-wider">Welcome to your Studio</h2>
-      <p className="mt-2 text-sm text-mute">
-        Creator authentication is active. Upload and track management will be added in Phase 4.
-      </p>
-    </div>
-  );
-}
 
 export default function App() {
   return (
@@ -42,7 +32,7 @@ export default function App() {
         </Route>
 
         <Route element={<CreatorRoute />}>
-          <Route path="/creator" element={<CreatorPlaceholder />} />
+          <Route path="/creator" element={<CreatorDashboard />} />
         </Route>
 
         <Route element={<GuestRoute />}>

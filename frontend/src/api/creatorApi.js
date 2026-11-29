@@ -1,0 +1,90 @@
+import { ApiError, refreshSession, request } from "./client";
+import { adaptTrack, clearTracksCache } from "./tracksApi";
+
+const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+
+function adaptCreatorTrack(t) {
+  return {
+    ...adaptTrack(t),
+    description: t.description ?? "",
+    playCount: t.play_count ?? 0,
+    isPublished: t.is_published ?? true,
+    createdAt: t.created_at ?? null,
+  };
+}
+
+export const fetchCreatorStats = () => request("/api/creator/stats");
+
+export async function fetchCreatorTracks() {
+  const rows = await request("/api/creator/tracks");
+  return rows.map(adaptCreatorTrack);
+}
+
+function sendMultipart(formData, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_BASE_URL}/api/creator/tracks`);
+    xhr.withCredentials = true;
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && typeof onProgress === "function") {
+        onProgress(Math.round((e.loaded / e.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      let data = null;
+      try {
+        data = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch {
+        data = null;
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(data);
+      } else {
+        const msg =
+          typeof data?.detail === "string"
+            ? data.detail
+            : "Upload failed. Please check your files and try again.";
+        reject(new ApiError(xhr.status, msg, data));
+      }
+    };
+
+    xhr.onerror = () =>
+      reject(new ApiError(0, "Network error during upload. Please try again."));
+
+    xhr.send(formData);
+  });
+}
+
+export async function uploadCreatorTrack(formData, onProgress) {
+  try {
+    const created = await sendMultipart(formData, onProgress);
+    clearTracksCache();
+    return adaptCreatorTrack(created);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) {
+      const refreshed = await refreshSession();
+      if (refreshed) {
+        const created = await sendMultipart(formData, onProgress);
+        clearTracksCache();
+        return adaptCreatorTrack(created);
+      }
+    }
+    throw err;
+  }
+}
+
+export async function updateCreatorTrack(trackId, payload) {
+  const updated = await request(`/api/creator/tracks/${trackId}`, {
+    method: "PATCH",
+    body: payload,
+  });
+  clearTracksCache();
+  return adaptCreatorTrack(updated);
+}
+
+export async function deleteCreatorTrack(trackId) {
+  await request(`/api/creator/tracks/${trackId}`, { method: "DELETE" });
+  clearTracksCache();
+}
