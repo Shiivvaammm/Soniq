@@ -1,3 +1,4 @@
+from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 
@@ -20,10 +21,15 @@ class TrackOut(BaseModel):
     title: str
     artist: ArtistOut
     album: AlbumOut | None = None
+    creator_id: int | None = None
     genre: str | None = None
+    description: str | None = None
     duration_seconds: int | None = None
     license: str | None = None
     source_url: str | None = None
+    is_published: bool = True
+    play_count: int = 0
+    created_at: datetime | None = None
     # Read from the database but never sent to clients; they get cover_url instead.
     cover_path: str | None = Field(default=None, exclude=True)
 
@@ -43,3 +49,21 @@ class TrackPage(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class CreatorTrackUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    artist_name: str | None = Field(default=None, min_length=1, max_length=200)
+    album_name: str | None = Field(default=None, max_length=200)
+    genre: str | None = Field(default=None, max_length=80)
+    description: str | None = Field(default=None, max_length=2000)
+    license: str | None = Field(default=None, max_length=200)
+    source_url: str | None = Field(default=None, max_length=500)
+    is_published: bool | None = None
+
+
+class CreatorStatsOut(BaseModel):
+    total_tracks: int
+    published_tracks: int
+    total_plays: int
+    total_favourites: int
