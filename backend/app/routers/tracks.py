@@ -5,11 +5,11 @@ from fastapi.responses import FileResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
-from app.core.deps import get_current_user
 from app.core.config import settings
+from app.core.deps import get_current_user
 from app.core.media import safe_media_path
 from app.db.session import get_db
-from app.models import Album, Artist, Track
+from app.models import Album, Artist, Track, User
 from app.schemas.track import TrackOut, TrackPage
 
 router = APIRouter(prefix="/tracks", tags=["tracks"])
@@ -66,7 +66,7 @@ def list_tracks(
 def list_genres(db: Session = Depends(get_db)):
     return db.scalars(
         select(Track.genre)
-       .where(Track.is_published.is_(True), Track.genre.is_not(None))
+        .where(Track.is_published.is_(True), Track.genre.is_not(None))
         .distinct()
         .order_by(Track.genre)
     ).all()
@@ -88,9 +88,16 @@ def get_track(track_id: int, db: Session = Depends(get_db)):
     return _get_track_or_404(db, track_id)
 
 
-@router.get("/{track_id}/stream", dependencies=[Depends(get_current_user)])
-def stream_track(track_id: int, db: Session = Depends(get_db)):
+@router.get("/{track_id}/stream")
+def stream_track(
+    track_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     track = _get_track_or_404(db, track_id)
+    if not track.is_published and track.creator_id != user.id:
+        raise HTTPException(status_code=404, detail="Track not found")
+
     path = safe_media_path(settings.audio_dir, track.audio_path)
     if path is None or not path.is_file():
         raise HTTPException(status_code=404, detail="Audio file not found")

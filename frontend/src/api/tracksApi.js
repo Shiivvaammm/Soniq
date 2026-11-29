@@ -15,7 +15,6 @@ function getBackendUrl(url) {
   return `${API_BASE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
 }
 
-// The API's shape -> the flat shape every component already uses.
 export function adaptTrack(t) {
   return {
     id: t.id,
@@ -23,9 +22,13 @@ export function adaptTrack(t) {
     artist: t.artist?.name ?? "Unknown artist",
     album: t.album?.title ?? "",
     genre: t.genre ?? "",
+    description: t.description ?? "",
     duration: t.duration_seconds ?? null,
     license: t.license ?? "",
     sourceUrl: t.source_url ?? "",
+    playCount: t.play_count ?? 0,
+    isPublished: t.is_published ?? true,
+    creatorId: t.creator_id ?? null,
 
     // Covers are public images served by the Render backend.
     cover: t.cover_url

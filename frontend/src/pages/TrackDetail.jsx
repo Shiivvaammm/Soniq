@@ -84,22 +84,33 @@ export default function TrackDetail() {
         </div>
       </div>
 
-      <div className="glass-panel flex flex-wrap items-center justify-between gap-3 rounded-xl p-4 text-sm">
-        <p className="text-mute">
-          Licence: <span className="text-ink">{track.license || "Not specified"}</span>
-        </p>
-
-        {track.sourceUrl && (
-          <a
-            href={track.sourceUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-neon hover:underline"
-          >
-            Source
-            <ExternalLink size={14} />
-          </a>
+      <div className="glass-panel space-y-3 rounded-xl p-4 text-sm">
+        {track.description && (
+          <p className="leading-relaxed text-ink/90">{track.description}</p>
         )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-edge/60 pt-3 first:border-t-0 first:pt-0">
+          <div className="flex flex-wrap items-center gap-4 text-mute">
+            <span>
+              Licence: <span className="text-ink">{track.license || "Not specified"}</span>
+            </span>
+            <span>
+              Plays: <span className="text-ink tabular-nums">{track.playCount}</span>
+            </span>
+          </div>
+
+          {track.sourceUrl && (
+            <a
+              href={track.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 text-neon hover:underline"
+            >
+              Source
+              <ExternalLink size={14} />
+            </a>
+          )}
+        </div>
       </div>
     </div>
   );
