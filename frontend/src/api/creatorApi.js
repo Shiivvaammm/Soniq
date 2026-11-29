@@ -20,11 +20,26 @@ export async function fetchCreatorTracks() {
   return rows.map(adaptCreatorTrack);
 }
 
+function formatUploadDetail(detail) {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    return detail
+      .map((d) => {
+        const field = Array.isArray(d.loc) ? d.loc.filter((p) => p !== "body").join(".") : "";
+        const message = String(d.msg ?? "").replace(/^Value error, /, "");
+        return field ? `${field}: ${message}` : message;
+      })
+      .join(". ");
+  }
+  return "Upload failed. Please check your files and try again.";
+}
+
 function sendMultipart(formData, onProgress) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${API_BASE_URL}/api/creator/tracks`);
     xhr.withCredentials = true;
+    xhr.timeout = 120000; // 2 minutes
 
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable && typeof onProgress === "function") {
@@ -44,16 +59,15 @@ function sendMultipart(formData, onProgress) {
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve(data);
       } else {
-        const msg =
-          typeof data?.detail === "string"
-            ? data.detail
-            : "Upload failed. Please check your files and try again.";
-        reject(new ApiError(xhr.status, msg, data));
+        reject(new ApiError(xhr.status, formatUploadDetail(data?.detail), data));
       }
     };
 
     xhr.onerror = () =>
       reject(new ApiError(0, "Network error during upload. Please try again."));
+
+    xhr.ontimeout = () =>
+      reject(new ApiError(0, "Upload timed out. The server may be waking up—please try again."));
 
     xhr.send(formData);
   });

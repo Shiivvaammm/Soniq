@@ -79,6 +79,7 @@ export default function CreatorDashboard() {
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [uploadError, setUploadError] = useState("");
+  const [publishStatus, setPublishStatus] = useState(null); // { ok: boolean, text: string }
 
   // Edit modal state
   const [editing, setEditing] = useState(null);
@@ -127,6 +128,7 @@ export default function CreatorDashboard() {
   const onAudioChange = (e) => {
     const file = e.target.files?.[0] || null;
     setUploadError("");
+    setPublishStatus(null);
     if (file && file.size > MAX_AUDIO_MB * 1024 * 1024) {
       setUploadError(`Audio file must be under ${MAX_AUDIO_MB} MB.`);
       e.target.value = "";
@@ -139,6 +141,7 @@ export default function CreatorDashboard() {
   const onCoverChange = (e) => {
     const file = e.target.files?.[0] || null;
     setUploadError("");
+    setPublishStatus(null);
     if (file && file.size > MAX_COVER_MB * 1024 * 1024) {
       setUploadError(`Cover image must be under ${MAX_COVER_MB} MB.`);
       e.target.value = "";
@@ -153,12 +156,15 @@ export default function CreatorDashboard() {
   const handleUpload = async (e) => {
     e.preventDefault();
     if (!audioFile) {
-      setUploadError("Please select an audio file to upload.");
+      const msg = "Please select an audio file to upload.";
+      setUploadError(msg);
+      setPublishStatus({ ok: false, text: `Track is not published: ${msg}` });
       return;
     }
     setUploading(true);
     setProgress(0);
     setUploadError("");
+    setPublishStatus(null);
 
     const fd = new FormData();
     fd.append("title", title.trim());
@@ -174,7 +180,11 @@ export default function CreatorDashboard() {
 
     try {
       await uploadCreatorTrack(fd, setProgress);
-      addToast("Track uploaded successfully!");
+      const statusMsg = isPublished
+        ? "Track published!"
+        : "Track is not published (saved as draft).";
+      setPublishStatus({ ok: isPublished, text: statusMsg });
+      addToast(statusMsg);
       setTitle("");
       setAlbumName("");
       setGenre("");
@@ -186,7 +196,10 @@ export default function CreatorDashboard() {
       setTab("tracks");
       await loadStudio();
     } catch (err) {
-      setUploadError(messageFrom(err, "Upload failed. Please try again."));
+      const errMsg = messageFrom(err, "Upload failed. Please try again.");
+      setUploadError(errMsg);
+      setPublishStatus({ ok: false, text: `Track is not published: ${errMsg}` });
+      addToast("Track is not published.");
     } finally {
       setUploading(false);
     }
@@ -200,7 +213,9 @@ export default function CreatorDashboard() {
       setTracks((prev) => prev.map((t) => (t.id === track.id ? updated : t)));
       const s = await fetchCreatorStats();
       setStats(s);
-      addToast(updated.isPublished ? "Track published." : "Track moved to drafts.");
+      const msg = updated.isPublished ? "Track published!" : "Track is not published (moved to drafts).";
+      setPublishStatus({ ok: updated.isPublished, text: msg });
+      addToast(msg);
     } catch (err) {
       addToast(messageFrom(err, "Could not update visibility."));
     }
@@ -295,6 +310,19 @@ export default function CreatorDashboard() {
             value={stats.total_favourites}
             accent="text-magenta"
           />
+        </div>
+      )}
+
+      {publishStatus && (
+        <div
+          role="status"
+          className={`rounded-xl border px-4 py-3 text-sm ${
+            publishStatus.ok
+              ? "border-neon/40 bg-neon/10 text-neon"
+              : "border-magenta/40 bg-magenta/10 text-magenta"
+          }`}
+        >
+          {publishStatus.text}
         </div>
       )}
 
@@ -593,6 +621,19 @@ export default function CreatorDashboard() {
                   style={{ width: `${progress}%` }}
                 />
               </div>
+            </div>
+          )}
+
+          {publishStatus && (
+            <div
+              role="status"
+              className={`rounded-xl border px-4 py-3 text-sm ${
+                publishStatus.ok
+                  ? "border-neon/40 bg-neon/10 text-neon"
+                  : "border-magenta/40 bg-magenta/10 text-magenta"
+              }`}
+            >
+              {publishStatus.text}
             </div>
           )}
 
