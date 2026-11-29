@@ -178,8 +178,10 @@ export default function CreatorDashboard() {
     fd.append("audio_file", audioFile);
     if (coverFile) fd.append("cover_file", coverFile);
 
+    let uploaded = false;
     try {
       await uploadCreatorTrack(fd, setProgress);
+      uploaded = true;
       const statusMsg = isPublished
         ? "Track published!"
         : "Track is not published (saved as draft).";
@@ -194,7 +196,6 @@ export default function CreatorDashboard() {
       setCoverFile(null);
       setCoverPreview("");
       setTab("tracks");
-      await loadStudio();
     } catch (err) {
       const errMsg = messageFrom(err, "Upload failed. Please try again.");
       setUploadError(errMsg);
@@ -203,7 +204,12 @@ export default function CreatorDashboard() {
     } finally {
       setUploading(false);
     }
+
+    if (uploaded) {
+      await loadStudio();
+    }
   };
+ 
 
   const handleTogglePublish = async (track) => {
     try {

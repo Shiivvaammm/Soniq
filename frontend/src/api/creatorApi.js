@@ -4,6 +4,7 @@ import { adaptTrack, clearTracksCache } from "./tracksApi";
 const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
 function adaptCreatorTrack(t) {
+  if (!t) return null;
   return {
     ...adaptTrack(t),
     description: t.description ?? "",
@@ -39,7 +40,7 @@ function sendMultipart(formData, onProgress) {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${API_BASE_URL}/api/creator/tracks`);
     xhr.withCredentials = true;
-    xhr.timeout = 120000; // 2 minutes
+    xhr.timeout = 180000; // 3 minutes
 
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable && typeof onProgress === "function") {
