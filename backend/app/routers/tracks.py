@@ -29,7 +29,12 @@ def list_tracks(
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
 ):
-    stmt = select(Track).join(Track.artist).outerjoin(Track.album)
+    stmt = (
+        select(Track)
+        .join(Track.artist)
+        .outerjoin(Track.album)
+        .where(Track.is_published.is_(True))
+    )
 
     if q and q.strip():
         p = like_pattern(q.strip())
@@ -60,7 +65,10 @@ def list_tracks(
 @router.get("/genres", response_model=list[str])
 def list_genres(db: Session = Depends(get_db)):
     return db.scalars(
-        select(Track.genre).where(Track.genre.is_not(None)).distinct().order_by(Track.genre)
+        select(Track.genre)
+       .where(Track.is_published.is_(True), Track.genre.is_not(None))
+        .distinct()
+        .order_by(Track.genre)
     ).all()
 
 
