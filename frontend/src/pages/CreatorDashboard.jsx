@@ -100,18 +100,29 @@ export default function CreatorDashboard() {
   };
 
   useEffect(() => {
-    loadStudio();
+    let cancelled = false;
+    Promise.all([fetchCreatorStats(), fetchCreatorTracks()])
+      .then(([s, t]) => {
+        if (cancelled) return;
+        setStats(s);
+        setTracks(t);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setLoadError(messageFrom(err, "Could not load your Creator Studio."));
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
-    if (!coverFile) {
-      setCoverPreview("");
-      return;
-    }
-    const url = URL.createObjectURL(coverFile);
-    setCoverPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [coverFile]);
+    return () => {
+      if (coverPreview) URL.revokeObjectURL(coverPreview);
+    };
+  }, [coverPreview]);
 
   const onAudioChange = (e) => {
     const file = e.target.files?.[0] || null;
@@ -132,9 +143,11 @@ export default function CreatorDashboard() {
       setUploadError(`Cover image must be under ${MAX_COVER_MB} MB.`);
       e.target.value = "";
       setCoverFile(null);
+      setCoverPreview("");
       return;
     }
     setCoverFile(file);
+    setCoverPreview(file ? URL.createObjectURL(file) : "");
   };
 
   const handleUpload = async (e) => {
@@ -169,6 +182,7 @@ export default function CreatorDashboard() {
       setSourceUrl("");
       setAudioFile(null);
       setCoverFile(null);
+      setCoverPreview("");
       setTab("tracks");
       await loadStudio();
     } catch (err) {

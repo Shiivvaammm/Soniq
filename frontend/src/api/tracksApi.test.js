@@ -31,9 +31,13 @@ describe("adaptTrack", () => {
       artist: "Aria",
       album: "Night",
       genre: "Electronic",
+      description: "",
       duration: 120,
       license: "CC0",
       sourceUrl: "https://example.com/source",
+      playCount: 0,
+      isPublished: true,
+      creatorId: null,
       cover: "/media/covers/c.jpg",
       audio: "/api/tracks/7/stream",
     });
@@ -49,9 +53,13 @@ describe("adaptTrack", () => {
     expect(adaptTrack(minimal)).toMatchObject({
       album: "",
       genre: "",
+      description: "",
       license: "",
       sourceUrl: "",
       duration: null,
+      playCount: 0,
+      isPublished: true,
+      creatorId: null,
       cover: "/placeholder-cover.svg",
     });
   });

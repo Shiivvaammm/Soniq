@@ -34,10 +34,12 @@ function sendMultipart(formData, onProgress) {
 
     xhr.onload = () => {
       let data = null;
-      try {
-        data = xhr.responseText ? JSON.parse(xhr.responseText) : null;
-      } catch {
-        data = null;
+      if (xhr.responseText) {
+        try {
+          data = JSON.parse(xhr.responseText);
+        } catch {
+          // leave data as null for non-JSON error responses
+        }
       }
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve(data);
