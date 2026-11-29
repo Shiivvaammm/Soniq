@@ -2,6 +2,10 @@ import { ApiError, request } from "./client";
 
 export const register = (data) => request("/api/auth/register", { method: "POST", body: data });
 export const login = (data) => request("/api/auth/login", { method: "POST", body: data });
+export const creatorRegister = (data) =>
+  request("/api/auth/creator/register", { method: "POST", body: data });
+export const creatorLogin = (data) =>
+  request("/api/auth/creator/login", { method: "POST", body: data });
 export const logout = () => request("/api/auth/logout", { method: "POST" });
 
 // "Who am I?" Returns the user, or null when nobody is logged in.

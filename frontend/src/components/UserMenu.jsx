@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { LogOut, User } from "lucide-react";
+import { LogOut, User, Mic2 } from "lucide-react";
 import { useAuthStore } from "../stores/authStore";
 
 export default function UserMenu() {
@@ -13,6 +13,9 @@ export default function UserMenu() {
   if (status === "anonymous") {
     return (
       <div className="ml-auto flex items-center gap-3 text-sm">
+        <Link to="/creator/login" className="hidden text-magenta hover:underline sm:inline">
+          Creator Portal
+        </Link>
         <Link to="/login" className="text-mute hover:text-ink">
           Log in
         </Link>
@@ -30,6 +33,15 @@ export default function UserMenu() {
 
   return (
     <div className="ml-auto flex items-center gap-3 text-sm">
+      {user?.role === "creator" && (
+        <Link
+          to="/creator"
+          className="inline-flex items-center gap-1.5 rounded-full border border-magenta/40 bg-magenta/10 px-3 py-1 text-xs font-medium text-magenta transition hover:bg-magenta/20"
+        >
+          <Mic2 size={13} />
+          <span className="hidden sm:inline">Studio</span>
+        </Link>
+      )}
       <Link
         to="/profile"
         aria-label="Your profile"

@@ -32,6 +32,18 @@ export const useAuthStore = create((set, get) => ({
     return user;
   },
 
+  creatorLogin: async (credentials) => {
+    const user = await authApi.creatorLogin(credentials);
+    set({ user, status: "authenticated" });
+    return user;
+  },
+
+  creatorRegister: async (data) => {
+    const user = await authApi.creatorRegister(data);
+    set({ user, status: "authenticated" });
+    return user;
+  },
+
   logout: async () => {
     try {
       await authApi.logout();
