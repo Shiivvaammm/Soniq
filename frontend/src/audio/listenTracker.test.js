@@ -18,33 +18,33 @@ function fresh(id = 1) {
 }
 
 describe("listenThreshold", () => {
-  it("is 30 seconds for normal-length tracks", () => {
-    expect(listenThreshold(180)).toBe(30);
+  it("is 5 seconds for normal-length tracks", () => {
+    expect(listenThreshold(180)).toBe(5);
   });
 
   it("is half the track for short ones", () => {
-    expect(listenThreshold(40)).toBe(20);
+    expect(listenThreshold(6)).toBe(3);
   });
 
-  it("falls back to 30 when the duration is unknown", () => {
-    expect(listenThreshold(0)).toBe(30);
-    expect(listenThreshold(NaN)).toBe(30);
-    expect(listenThreshold(Infinity)).toBe(30);
+  it("falls back to 5 when the duration is unknown", () => {
+    expect(listenThreshold(0)).toBe(5);
+    expect(listenThreshold(NaN)).toBe(5);
+    expect(listenThreshold(Infinity)).toBe(5);
   });
 });
 
 describe("ListenTracker", () => {
   it("fires once after enough continuous listening", () => {
-    expect(listen(fresh(), 40)).toBe(1);
+    expect(listen(fresh(), 10)).toBe(1);
   });
 
   it("does not fire before the threshold", () => {
-    expect(listen(fresh(), 29)).toBe(0);
+    expect(listen(fresh(), 4)).toBe(0);
   });
 
   it("uses half the length for short tracks", () => {
-    expect(listen(fresh(), 25, { duration: 40 })).toBe(1);
-    expect(listen(fresh(), 15, { duration: 40 })).toBe(0);
+    expect(listen(fresh(), 4, { duration: 6 })).toBe(1);
+    expect(listen(fresh(), 2, { duration: 6 })).toBe(0);
   });
 
   it("does not count a big jump as listening", () => {
@@ -56,16 +56,16 @@ describe("ListenTracker", () => {
 
   it("a pause breaks continuity, but listening can resume", () => {
     const tracker = fresh();
-    expect(listen(tracker, 20)).toBe(0);
+    expect(listen(tracker, 3)).toBe(0);
     tracker.interrupt();
-    expect(listen(tracker, 20, { from: 20 })).toBe(1);
+    expect(listen(tracker, 3, { from: 3 })).toBe(1);
   });
 
   it("reset starts a fresh listen", () => {
     const tracker = fresh(1);
-    expect(listen(tracker, 40)).toBe(1);
+    expect(listen(tracker, 10)).toBe(1);
     tracker.reset(2);
-    expect(listen(tracker, 40)).toBe(1);
+    expect(listen(tracker, 10)).toBe(1);
   });
 
   it("never fires when no track is loaded", () => {

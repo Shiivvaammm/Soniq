@@ -1,4 +1,4 @@
-export const MAX_THRESHOLD = 30; // seconds
+export const MAX_THRESHOLD = 5; // seconds
 
 // How long someone must listen before it counts as a play.
 export function listenThreshold(duration) {
