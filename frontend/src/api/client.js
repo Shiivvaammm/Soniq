@@ -14,6 +14,8 @@ export class ApiError extends Error {
 const NO_REFRESH = new Set([
   "/api/auth/login",
   "/api/auth/register",
+  "/api/auth/creator/login",
+  "/api/auth/creator/register",
   "/api/auth/refresh",
   "/api/auth/logout",
 ]);
