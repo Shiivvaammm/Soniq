@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.deps import get_current_user
-from app.core.email import send_password_reset_email
+from app.core.email import send_password_reset_email, send_verification_email
 from app.core.security import (
     ACCESS_COOKIE,
     DUMMY_HASH,
@@ -21,8 +21,15 @@ from app.core.security import (
     verify_password,
 )
 from app.db.session import get_db
-from app.models import PasswordResetToken, RefreshToken, User
-from app.schemas.auth import ForgotPasswordIn, LoginIn, RegisterIn, ResetPasswordIn, UserOut
+from app.models import EmailVerificationToken, PasswordResetToken, RefreshToken, User
+from app.schemas.auth import (
+    ForgotPasswordIn,
+    LoginIn,
+    RegisterIn,
+    ResetPasswordIn,
+    UserOut,
+    VerifyEmailIn,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -104,6 +111,29 @@ def _invalid_credentials() -> HTTPException:
     # One message for every failure, so it never reveals which part was wrong.
     return HTTPException(status_code=401, detail="Invalid email or password")
 
+def _send_user_verification(db: Session, user: User) -> None:
+    now = _now()
+    db.execute(
+        update(EmailVerificationToken)
+        .where(
+            EmailVerificationToken.user_id == user.id,
+            EmailVerificationToken.used.is_(False),
+        )
+        .values(used=True)
+    )
+    raw, hashed = new_refresh_token()
+    db.add(
+        EmailVerificationToken(
+            user_id=user.id,
+            token_hash=hashed,
+            expires_at=now + timedelta(hours=24),
+        )
+    )
+    db.commit()
+
+    base = settings.frontend_url.rstrip("/")
+    verify_url = f"{base}/verify-email?token={raw}"
+    send_verification_email(user.email, verify_url)
 
 def _register_user(body: RegisterIn, response: Response, db: Session, role: str) -> User:
     email = body.email.lower()
@@ -127,6 +157,7 @@ def _register_user(body: RegisterIn, response: Response, db: Session, role: str)
         raise HTTPException(status_code=409, detail="Email or username already in use")
 
     _issue_session(response, db, user)  # registering also logs you in
+    _send_user_verification(db, user)
     return user
 
 
@@ -279,3 +310,33 @@ def reset_password(body: ResetPasswordIn, db: Session = Depends(get_db)):
     )
     db.commit()
     return {"message": "Password updated. You can now log in."}
+
+@router.post("/verify-email")
+def verify_email(body: VerifyEmailIn, db: Session = Depends(get_db)):
+    record = db.scalar(
+        select(EmailVerificationToken).where(
+            EmailVerificationToken.token_hash == hash_token(body.token)
+        )
+    )
+    if record is None or record.used or _as_utc(record.expires_at) <= _now():
+        raise HTTPException(status_code=400, detail="Verification link is invalid or has expired")
+
+    user = db.get(User, record.user_id)
+    if user is None or not user.is_active:
+        raise HTTPException(status_code=400, detail="Verification link is invalid or has expired")
+
+    user.is_verified = True
+    record.used = True
+    db.commit()
+    return {"message": "Email verified successfully!"}
+
+
+@router.post("/resend-verification")
+def resend_verification(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if user.is_verified:
+        return {"message": "Your email is already verified."}
+    _send_user_verification(db, user)
+    return {"message": "Verification email sent. Please check your inbox."}

@@ -11,6 +11,10 @@ export const forgotPassword = (email) =>
   request("/api/auth/forgot-password", { method: "POST", body: { email } });
 export const resetPassword = (data) =>
   request("/api/auth/reset-password", { method: "POST", body: data });
+export const verifyEmail = (token) =>
+  request("/api/auth/verify-email", { method: "POST", body: { token } });
+export const resendVerification = () =>
+  request("/api/auth/resend-verification", { method: "POST" });
 
 // "Who am I?" Returns the user, or null when nobody is logged in.
 // This is the ONLY way the app learns about authentication.

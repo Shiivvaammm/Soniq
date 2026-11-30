@@ -19,6 +19,7 @@ class UserOut(BaseModel):
     email: str
     username: str
     role: str
+    is_verified: bool = False
 
 class ForgotPasswordIn(BaseModel):
     email: EmailStr
@@ -27,3 +28,6 @@ class ForgotPasswordIn(BaseModel):
 class ResetPasswordIn(BaseModel):
     token: str = Field(min_length=10, max_length=256)
     new_password: str = Field(min_length=8, max_length=128)
+
+class VerifyEmailIn(BaseModel):
+    token: str = Field(min_length=10, max_length=256)
