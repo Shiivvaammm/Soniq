@@ -18,6 +18,8 @@ const NO_REFRESH = new Set([
   "/api/auth/creator/register",
   "/api/auth/refresh",
   "/api/auth/logout",
+  "/api/auth/forgot-password",
+  "/api/auth/reset-password",
 ]);
 
 let onSessionExpired = () => {};

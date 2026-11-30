@@ -27,6 +27,15 @@ class Settings(BaseSettings):
     cookie_secure: bool = False  # must be True in production (HTTPS only)
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
 
+        # --- password reset /  SMTP ---
+    frontend_url: str = "http://localhost:5173"
+    reset_token_minutes: int = 15
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+
     @model_validator(mode="after")
     def _check_auth_settings(self):
         if self.cookie_samesite == "none" and not self.cookie_secure:

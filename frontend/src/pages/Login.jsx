@@ -59,6 +59,11 @@ export default function Login() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        <div className="text-right">
+          <Link to="/forgot-password" className="text-xs text-neon hover:underline">
+            Forgot password?
+          </Link>
+        </div>
         <button
           type="submit"
           disabled={busy}

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.deps import get_current_user
+from app.core.email import send_password_reset_email
 from app.core.security import (
     ACCESS_COOKIE,
     DUMMY_HASH,
@@ -20,8 +21,8 @@ from app.core.security import (
     verify_password,
 )
 from app.db.session import get_db
-from app.models import RefreshToken, User
-from app.schemas.auth import LoginIn, RegisterIn, UserOut
+from app.models import PasswordResetToken, RefreshToken, User
+from app.schemas.auth import ForgotPasswordIn, LoginIn, RegisterIn, ResetPasswordIn, UserOut
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -225,3 +226,56 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(get_current_user)):
     return user
+
+@router.post("/forgot-password")
+def forgot_password(body: ForgotPasswordIn, db: Session = Depends(get_db)):
+    """Always returns 200 so attackers cannot enumerate registered emails."""
+    user = db.scalar(select(User).where(User.email == body.email.lower()))
+    if user and user.is_active:
+        now = _now()
+        # Invalidate any older unused reset tokens for this user
+        db.execute(
+            update(PasswordResetToken)
+            .where(PasswordResetToken.user_id == user.id, PasswordResetToken.used.is_(False))
+            .values(used=True)
+        )
+        raw, hashed = new_refresh_token()
+        db.add(
+            PasswordResetToken(
+                user_id=user.id,
+                token_hash=hashed,
+                expires_at=now + timedelta(minutes=settings.reset_token_minutes),
+            )
+        )
+        db.commit()
+
+        base = settings.frontend_url.rstrip("/")
+        reset_url = f"{base}/reset-password?token={raw}"
+        send_password_reset_email(user.email, reset_url)
+
+    return {"message": "If an account exists with that email, a password reset link has been sent."}
+
+
+@router.post("/reset-password")
+def reset_password(body: ResetPasswordIn, db: Session = Depends(get_db)):
+    record = db.scalar(
+        select(PasswordResetToken).where(PasswordResetToken.token_hash == hash_token(body.token))
+    )
+    if record is None or record.used or _as_utc(record.expires_at) <= _now():
+        raise HTTPException(status_code=400, detail="Reset link is invalid or has expired")
+
+    user = db.get(User, record.user_id)
+    if user is None or not user.is_active:
+        raise HTTPException(status_code=400, detail="Reset link is invalid or has expired")
+
+    user.password_hash = hash_password(body.new_password)
+    record.used = True
+
+    # Revoke all active sessions so old tokens cannot be used after a password reset
+    db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user.id)
+        .values(revoked=True)
+    )
+    db.commit()
+    return {"message": "Password updated. You can now log in."}

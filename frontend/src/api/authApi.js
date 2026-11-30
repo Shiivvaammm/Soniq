@@ -7,6 +7,10 @@ export const creatorRegister = (data) =>
 export const creatorLogin = (data) =>
   request("/api/auth/creator/login", { method: "POST", body: data });
 export const logout = () => request("/api/auth/logout", { method: "POST" });
+export const forgotPassword = (email) =>
+  request("/api/auth/forgot-password", { method: "POST", body: { email } });
+export const resetPassword = (data) =>
+  request("/api/auth/reset-password", { method: "POST", body: data });
 
 // "Who am I?" Returns the user, or null when nobody is logged in.
 // This is the ONLY way the app learns about authentication.
