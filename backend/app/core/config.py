@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = ""
+    brevo_api_key: str = ""
 
     @model_validator(mode="after")
     def _check_auth_settings(self):
