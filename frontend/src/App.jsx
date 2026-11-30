@@ -14,7 +14,8 @@ import CreatorRegister from "./pages/CreatorRegister";
 import NotFound from "./pages/NotFound";
 import Profile from "./pages/Profile";
 import CreatorDashboard from "./pages/CreatorDashboard";
-
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 
 export default function App() {
   return (
