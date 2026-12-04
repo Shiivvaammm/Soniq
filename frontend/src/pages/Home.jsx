@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Play, Pause, Sparkles, Compass, Disc3, Flame, Radio } from "lucide-react";
@@ -14,6 +14,8 @@ export default function Home() {
   const togglePlay = usePlayerStore((s) => s.togglePlay);
   const currentId = usePlayerStore((s) => s.queue[s.currentIndex]?.id);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
+
+  const AmbientHeroScene = lazy(() => import("../three/AmbientHeroScene"));
 
   const genres = useMemo(() => getGenres(tracks), [tracks]);
 
@@ -47,6 +49,9 @@ export default function Home() {
         transition={{ duration: 0.35 }}
         className="glass-panel relative overflow-hidden rounded-2xl p-6 md:p-9"
       >
+        <Suspense fallback={null}>
+          <AmbientHeroScene />
+        </Suspense>
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-neon/15 blur-3xl"
