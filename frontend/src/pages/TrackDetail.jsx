@@ -1,5 +1,6 @@
-import { Link, useParams } from "react-router-dom";
 import { Play, Pause, ArrowLeft, ExternalLink } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { useTracks } from "../hooks/useTracks";
 import { usePlayerStore } from "../stores/playerStore";
@@ -18,6 +19,17 @@ export default function TrackDetail() {
   const togglePlay = usePlayerStore((s) => s.togglePlay);
   const currentId = usePlayerStore((s) => s.queue[s.currentIndex]?.id);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const navigate = useNavigate();
+  const prevCurrentIdRef = useRef(currentId);
+
+  useEffect(() => {
+    const prevId = prevCurrentIdRef.current;
+    prevCurrentIdRef.current = currentId;
+
+    if (currentId && currentId !== prevId && String(currentId) !== id) {
+     navigate(`/track/${currentId}`, { replace: true });
+   }
+  }, [currentId, id, navigate]);
 
   if (loading) return <Loading label="Loading track" />;
   if (error) return <ErrorState message={error} />;
