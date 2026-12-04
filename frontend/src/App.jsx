@@ -17,6 +17,7 @@ import CreatorDashboard from "./pages/CreatorDashboard";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import VerifyEmail from "./pages/VerifyEmail"
+import Stage from "./pages/Stage";
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
         <Route path="/browse" element={<Browse />} />
         <Route path="/search" element={<Search />} />
         <Route path="/track/:id" element={<TrackDetail />} />
+        <Route path="/stage" element={<Stage />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
 
         <Route element={<ProtectedRoute />}>

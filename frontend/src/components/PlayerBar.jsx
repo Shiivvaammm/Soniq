@@ -2,9 +2,9 @@ import { usePlayerStore } from "../stores/playerStore";
 import { useUiStore } from "../stores/uiStore";
 import { formatTime } from "../utils/formatTime";
 import HeartButton from "./HeartButton";
-import { Link } from "react-router-dom";
-import { Play, Pause, SkipBack, SkipForward, ListMusic } from "lucide-react";
 import VolumeControl from "./VolumeControl";
+import { Link, useLocation } from "react-router-dom";
+import { Play, Pause, SkipBack, SkipForward, ListMusic, Disc3 } from "lucide-react";
 
 export default function PlayerBar() {
   const {
@@ -21,6 +21,9 @@ export default function PlayerBar() {
   } = usePlayerStore();
   const queueOpen = useUiStore((s) => s.queueOpen);
   const toggleQueue = useUiStore((s) => s.toggleQueue);
+
+  const { pathname } = useLocation();
+  const onStage = pathname === "/stage";
 
   const track = queue[currentIndex];
   const progress = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
@@ -80,6 +83,14 @@ export default function PlayerBar() {
             >
               {isPlaying ? <Pause size={18} /> : <Play size={18} className="translate-x-0.5" />}
             </button>
+            <Link
+              to={onStage ? "/" : "/stage"}
+              aria-label={onStage ? "Exit 3D Stage" : "Open 3D Stage"}
+              title={onStage ? "Exit 3D Stage" : "Open 3D Stage"}
+              className={`transition ${onStage ? "text-magenta" : "text-mute hover:text-neon"}`}
+            >
+              <Disc3 size={20} className={isPlaying && !onStage ? "animate-spin" : ""} />
+            </Link>
             <button
               onClick={next}
               aria-label="Next"

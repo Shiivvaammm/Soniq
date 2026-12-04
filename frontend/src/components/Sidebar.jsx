@@ -6,6 +6,7 @@ export const navItems = [
   { to: "/", label: "Home", icon: Home },
   { to: "/browse", label: "Browse", icon: LayoutGrid },
   { to: "/search", label: "Search", icon: Search },
+  { to: "/stage", label: "3D Stage", icon: Disc3 },
   { to: "/library", label: "Library", icon: Library },
 ];
 
