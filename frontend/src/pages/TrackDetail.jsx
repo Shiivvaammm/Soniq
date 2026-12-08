@@ -76,11 +76,30 @@ export default function TrackDetail() {
               </span>
             )}
           </div>
+
           <p className="text-sm text-mute">
-            {track.artist}
-            {track.album ? ` · ${track.album}` : ""}
+            {track.artistId ? (
+              <Link to={`/artist/${track.artistId}`} className="hover:text-neon hover:underline">
+                {track.artist}
+              </Link>
+            ) : (
+              track.artist
+            )}
+            {track.album && (
+              <>
+                {" · "}
+                {track.albumId ? (
+                  <Link to={`/album/${track.albumId}`} className="hover:text-neon hover:underline">
+                    {track.album}
+                  </Link>
+                ) : (
+                  track.album
+                )}
+              </>
+            )}
             {track.duration ? ` · ${formatTime(track.duration)}` : ""}
           </p>
+
         </div>
 
         <div className="flex shrink-0 items-center gap-3">

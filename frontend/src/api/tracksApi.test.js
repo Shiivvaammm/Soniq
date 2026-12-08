@@ -40,6 +40,8 @@ describe("adaptTrack", () => {
       creatorId: null,
       cover: "/media/covers/c.jpg",
       audio: "/api/tracks/7/stream",
+      artistId: 1, 
+      albumId: 1,
     });
   });
 
@@ -61,6 +63,8 @@ describe("adaptTrack", () => {
       isPublished: true,
       creatorId: null,
       cover: "/placeholder-cover.svg",
+      artistId: 1, 
+      albumId: null,
     });
   });
 });

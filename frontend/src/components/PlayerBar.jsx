@@ -65,7 +65,18 @@ export default function PlayerBar() {
                 >
                   {track.title}
                 </Link>
-                <p className="truncate text-xs text-mute">{track.artist}</p>
+
+                {track.artistId ? (
+                  <Link
+                    to={`/artist/${track.artistId}`}
+                    className="block truncate text-xs text-mute transition hover:text-neon hover:underline"
+                  >
+                    {track.artist}
+                  </Link>
+                ) : (
+                  <p className="truncate text-xs text-mute">{track.artist}</p>
+                )}
+
                 {error && (
                   <p role="alert" className="truncate text-xs text-magenta">
                     {error} Press play to retry.

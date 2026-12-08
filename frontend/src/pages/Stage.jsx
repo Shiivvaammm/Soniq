@@ -84,11 +84,36 @@ export default function Stage() {
               </span>
             )}
           </div>
+
           <p className="text-sm text-mute">
-            {displayTrack.artist}
-            {displayTrack.album ? ` · ${displayTrack.album}` : ""}
+            {displayTrack.artistId ? (
+              <Link
+                to={`/artist/${displayTrack.artistId}`}
+                className="hover:text-neon hover:underline"
+              >
+                {displayTrack.artist}
+              </Link>
+            ) : (
+              displayTrack.artist
+            )}
+            {displayTrack.album && (
+              <>
+                {" · "}
+                {displayTrack.albumId ? (
+                  <Link
+                    to={`/album/${displayTrack.albumId}`}
+                    className="hover:text-neon hover:underline"
+                  >
+                    {displayTrack.album}
+                  </Link>
+                ) : (
+                  displayTrack.album
+                )}
+              </>
+            )}
             {displayTrack.duration ? ` · ${formatTime(displayTrack.duration)}` : ""}
           </p>
+
         </div>
 
         <div className="flex shrink-0 items-center gap-2.5">

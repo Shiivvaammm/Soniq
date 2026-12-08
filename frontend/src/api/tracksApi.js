@@ -29,6 +29,10 @@ export function adaptTrack(t) {
     playCount: t.play_count ?? 0,
     isPublished: t.is_published ?? true,
     creatorId: t.creator_id ?? null,
+    artist: t.artist?.name ?? "Unknown artist",
+   artistId: t.artist?.id ?? null,
+   album: t.album?.title ?? "",
+   albumId: t.album?.id ?? null,
 
     // Covers are public images served by the Render backend.
     cover: t.cover_url
@@ -72,4 +76,20 @@ export function fetchTracks() {
 
 export function clearTracksCache() {
   cache = null;
+}
+
+export async function fetchArtist(artistId) {
+  const data = await request(`/api/artists/${artistId}`);
+  return {
+    ...data,
+    tracks: (data.tracks ?? []).map(adaptTrack),
+  };
+}
+
+export async function fetchAlbum(albumId) {
+  const data = await request(`/api/albums/${albumId}`);
+  return {
+    ...data,
+    tracks: (data.tracks ?? []).map(adaptTrack),
+  };
 }

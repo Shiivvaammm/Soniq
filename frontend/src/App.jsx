@@ -29,6 +29,8 @@ export default function App() {
         <Route path="/track/:id" element={<TrackDetail />} />
         <Route path="/stage" element={<Stage />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/artist/:id" element={<ArtistDetail />} />
+        <Route path="/album/:id" element={<AlbumDetail />} />
 
         <Route element={<ProtectedRoute />}>
           <Route path="/library" element={<Library />} />
