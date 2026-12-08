@@ -1,15 +1,24 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Disc, Play, User } from "lucide-react";
-import { fetchArtist } from "../api/tracksApi";
+import { ArrowLeft, Disc, Play, User, UserCheck, UserPlus } from "lucide-react";
+import { fetchArtist, followArtist, unfollowArtist } from "../api/tracksApi";
+import { useAuthStore } from "../stores/authStore";
 import { usePlayerStore } from "../stores/playerStore";
+import { useToastStore } from "../stores/toastStore";
+import { useUiStore } from "../stores/uiStore";
+import { messageFrom } from "../utils/errors";
 import TrackGrid from "../components/TrackGrid";
 import { EmptyState, ErrorState, Loading } from "../components/States";
 
 export default function ArtistDetail() {
   const { id } = useParams();
   const setQueueAndPlay = usePlayerStore((s) => s.setQueueAndPlay);
+  const authStatus = useAuthStore((s) => s.status);
+  const openLoginPrompt = useUiStore((s) => s.openLoginPrompt);
+  const pushToast = useToastStore((s) => s.push);
+
   const [state, setState] = useState({ status: "loading", artist: null });
+  const [togglingFollow, setTogglingFollow] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -19,7 +28,7 @@ export default function ArtistDetail() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, authStatus]);
 
   if (state.status === "loading") return <Loading label="Loading artist" />;
   if (state.status === "error") {
@@ -33,6 +42,33 @@ export default function ArtistDetail() {
   }
 
   const artist = state.artist;
+
+  const handleToggleFollow = async () => {
+    if (authStatus !== "authenticated") {
+      openLoginPrompt();
+      return;
+    }
+    if (togglingFollow) return;
+    setTogglingFollow(true);
+    try {
+      const res = artist.is_following
+        ? await unfollowArtist(artist.id)
+        : await followArtist(artist.id);
+      setState((prev) => ({
+        ...prev,
+        artist: {
+          ...prev.artist,
+          is_following: res.following,
+          follower_count: res.follower_count,
+        },
+      }));
+      pushToast(res.following ? `Following ${artist.name}` : `Unfollowed ${artist.name}`);
+    } catch (err) {
+      pushToast(messageFrom(err, "Could not update follow status."));
+    } finally {
+      setTogglingFollow(false);
+    }
+  };
 
   return (
     <div className="space-y-8">
@@ -51,6 +87,8 @@ export default function ArtistDetail() {
               {artist.name}
             </h2>
             <p className="text-xs text-mute">
+              {artist.follower_count ?? 0}{" "}
+              {artist.follower_count === 1 ? "follower" : "followers"} ·{" "}
               {artist.tracks.length} {artist.tracks.length === 1 ? "track" : "tracks"} ·{" "}
               {artist.total_plays} total plays
             </p>
@@ -58,13 +96,28 @@ export default function ArtistDetail() {
           </div>
         </div>
 
-        <button
-          onClick={() => artist.tracks.length > 0 && setQueueAndPlay(artist.tracks, 0)}
-          disabled={artist.tracks.length === 0}
-          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-neon px-6 py-2.5 text-sm font-medium text-void shadow-[0_0_18px_var(--color-neon)] transition hover:brightness-110 disabled:opacity-50"
-        >
-          <Play size={17} className="translate-x-0.5" /> Play all
-        </button>
+        <div className="flex shrink-0 flex-wrap items-center gap-3">
+          <button
+            onClick={handleToggleFollow}
+            disabled={togglingFollow}
+            className={`inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-medium transition disabled:opacity-50 ${
+              artist.is_following
+                ? "border-magenta/50 bg-magenta/10 text-magenta hover:bg-magenta/20"
+                : "border-edge bg-void/60 text-ink hover:border-neon/60 hover:text-neon"
+            }`}
+          >
+            {artist.is_following ? <UserCheck size={16} /> : <UserPlus size={16} />}
+            {artist.is_following ? "Following" : "Follow"}
+          </button>
+
+          <button
+            onClick={() => artist.tracks.length > 0 && setQueueAndPlay(artist.tracks, 0)}
+            disabled={artist.tracks.length === 0}
+            className="inline-flex items-center gap-2 rounded-full bg-neon px-6 py-2.5 text-sm font-medium text-void shadow-[0_0_18px_var(--color-neon)] transition hover:brightness-110 disabled:opacity-50"
+          >
+            <Play size={17} className="translate-x-0.5" /> Play all
+          </button>
+        </div>
       </header>
 
       {artist.albums?.length > 0 && (

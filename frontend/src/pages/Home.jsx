@@ -1,12 +1,14 @@
-import { lazy, Suspense, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Play, Pause, Sparkles, Compass, Disc3, Flame, Radio } from "lucide-react";
 import { useTracks } from "../hooks/useTracks";
 import { usePlayerStore } from "../stores/playerStore";
 import { getGenres } from "../utils/search";
 import TrackGrid from "../components/TrackGrid";
 import { TrackGridSkeleton, ErrorState } from "../components/States";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Play, Pause, Sparkles, Compass, Disc3, Flame, Radio, UserCheck } from "lucide-react";
+import { fetchFeed } from "../api/tracksApi";
+import { useAuthStore } from "../stores/authStore";
 
 export default function Home() {
   const { tracks, loading, error } = useTracks();
@@ -18,6 +20,20 @@ export default function Home() {
   const AmbientHeroScene = lazy(() => import("../three/AmbientHeroScene"));
 
   const genres = useMemo(() => getGenres(tracks), [tracks]);
+
+  const authStatus = useAuthStore((s) => s.status);
+  const [feed, setFeed] = useState([]);
+
+  useEffect(() => {
+    if (authStatus !== "authenticated") return;
+    let cancelled = false;
+    fetchFeed(10)
+      .then((rows) => !cancelled && setFeed(rows))
+     .catch(() => {});
+    return () => {
+     cancelled = true;
+    };
+  }, [authStatus]);
 
   const trending = useMemo(
     () =>
@@ -225,6 +241,17 @@ export default function Home() {
               </Link>
             ))}
           </div>
+        </section>
+      )}
+
+      {/* Personalised Feed */}
+      {authStatus === "authenticated" && feed.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex items-center gap-2">
+            <UserCheck size={18} className="text-neon" />
+            <h3 className="font-display text-lg tracking-wider">From Artists You Follow</h3>
+          </div>
+          <TrackGrid tracks={feed} />
         </section>
       )}
 

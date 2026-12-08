@@ -93,3 +93,14 @@ export async function fetchAlbum(albumId) {
     tracks: (data.tracks ?? []).map(adaptTrack),
   };
 }
+
+export const followArtist = (artistId) =>
+  request(`/api/artists/${artistId}/follow`, { method: "POST" });
+
+export const unfollowArtist = (artistId) =>
+  request(`/api/artists/${artistId}/follow`, { method: "DELETE" });
+
+export async function fetchFeed(limit = 15) {
+  const rows = await request(`/api/feed?limit=${limit}`);
+  return rows.map(adaptTrack);
+}
