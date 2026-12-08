@@ -11,6 +11,8 @@ import SceneViewport from "../components/SceneViewport";
 import HeartButton from "../components/HeartButton";
 import AddToPlaylistButton from "../components/AddToPlaylistButton";
 
+import ShareButton from "../components/ShareButton";
+
 export default function TrackDetail() {
   const { id } = useParams();
   const { tracks, loading, error } = useTracks();
@@ -105,6 +107,11 @@ export default function TrackDetail() {
         <div className="flex shrink-0 items-center gap-3">
           <HeartButton track={track} size={20} className="border border-edge" />
           <AddToPlaylistButton track={track} size={20} className="border border-edge" />
+          <ShareButton
+            title={`${track.title} — ${track.artist}`}
+            text={`Listen to "${track.title}" by ${track.artist} on SONIQ`}
+            size={20}
+          />
           <button
             onClick={handlePlay}
             className="inline-flex items-center gap-2 rounded-full bg-neon px-6 py-2.5 font-medium text-void shadow-[0_0_18px_var(--color-neon)] transition hover:brightness-110"

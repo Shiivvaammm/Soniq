@@ -5,6 +5,7 @@ import { fetchAlbum } from "../api/tracksApi";
 import { usePlayerStore } from "../stores/playerStore";
 import TrackRow from "../components/TrackRow";
 import { EmptyState, Loading } from "../components/States";
+import ShareButton from "../components/ShareButton";
 
 export default function AlbumDetail() {
   const { id } = useParams();
@@ -70,6 +71,11 @@ export default function AlbumDetail() {
         >
           <Play size={17} className="translate-x-0.5" /> Play album
         </button>
+        <ShareButton 
+          title={album.title} 
+          label="Share" 
+          size={16} 
+        />
       </header>
 
       {album.tracks.length === 0 ? (

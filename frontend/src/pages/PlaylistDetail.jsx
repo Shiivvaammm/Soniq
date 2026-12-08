@@ -28,6 +28,7 @@ import { moveItem } from "../utils/moveItem";
 import FormField from "../components/FormField";
 import TrackRow from "../components/TrackRow";
 import { EmptyState, ErrorState, Loading } from "../components/States";
+import ShareButton from "../components/ShareButton";
 
 const iconButton =
   "grid h-8 w-8 place-items-center rounded-full text-mute transition hover:bg-void/60 hover:text-neon disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-mute";
@@ -253,6 +254,13 @@ export default function PlaylistDetail() {
             >
               <Play size={17} className="translate-x-0.5" /> Play all
             </button>
+
+            <ShareButton
+              title={p.name}
+              text={`Check out the "${p.name}" playlist on SONIQ`}
+              label="Share"
+              size={14}
+            />
 
             {p.is_owner && (
               <>

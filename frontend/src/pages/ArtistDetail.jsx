@@ -9,6 +9,7 @@ import { useUiStore } from "../stores/uiStore";
 import { messageFrom } from "../utils/errors";
 import TrackGrid from "../components/TrackGrid";
 import { EmptyState, ErrorState, Loading } from "../components/States";
+import ShareButton from "../components/ShareButton";
 
 export default function ArtistDetail() {
   const { id } = useParams();
@@ -117,6 +118,11 @@ export default function ArtistDetail() {
           >
             <Play size={17} className="translate-x-0.5" /> Play all
           </button>
+          <ShareButton 
+            title={artist.name} 
+            label="Share" 
+            size={16} 
+          />
         </div>
       </header>
 

@@ -7,6 +7,7 @@ import SceneViewport from "../components/SceneViewport";
 import HeartButton from "../components/HeartButton";
 import AddToPlaylistButton from "../components/AddToPlaylistButton";
 import { ErrorState, Loading } from "../components/States";
+import ShareButton from "../components/ShareButton";
 
 export default function Stage() {
   const { tracks, loading, error } = useTracks();
@@ -119,6 +120,12 @@ export default function Stage() {
         <div className="flex shrink-0 items-center gap-2.5">
           <HeartButton track={displayTrack} size={20} className="border border-edge" />
           <AddToPlaylistButton track={displayTrack} size={20} className="border border-edge" />
+          <ShareButton
+            title={`${displayTrack.title} — ${displayTrack.artist}`}
+            text={`Listen to "${displayTrack.title}" by ${displayTrack.artist} on SONIQ`}
+            url={`${window.location.origin}/track/${displayTrack.id}`}
+            size={20}
+          />
 
           {activeTrack && (
             <button
