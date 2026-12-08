@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { MathUtils } from "three";
 import { usePlayerStore } from "../stores/playerStore";
+import { audioData } from "../audio/audioData";
 
 // Arm pivot, back-right of the platter (the record centre is at x=0, z=0)
 const PIVOT = [1.8, 0.62, -1.1];
@@ -21,8 +22,12 @@ const START_ROTATION = [0, CENTER_ANGLE + REST, 0];
 export default function Tonearm({ playing }) {
   const swing = useRef();
   const lift = useRef();
+  const headshellMat = useRef();
 
   useFrame((_, dt) => {
+    if (headshellMat.current) {
+      headshellMat.current.emissiveIntensity = playing ? 0.6 + audioData.beat * 1.4 : 0.25;
+    }
     // Read fresh values every frame without causing React re-renders
     const { currentTime, duration } = usePlayerStore.getState();
     const progress = duration > 0 ? MathUtils.clamp(currentTime / duration, 0, 1) : 0;
@@ -65,7 +70,12 @@ export default function Tonearm({ playing }) {
           {/* Headshell */}
           <mesh position={[2.0, 0, 0]}>
             <boxGeometry args={[0.3, 0.05, 0.16]} />
-            <meshStandardMaterial color="#00e5ff" emissive="#00e5ff" emissiveIntensity={0.6} />
+            <meshStandardMaterial
+              ref={headshellMat}
+              color="#00e5ff"
+              emissive="#00e5ff"
+              emissiveIntensity={0.6}
+           />
           </mesh>
           {/* Stylus */}
           <mesh position={[2.04, -0.06, 0]}>

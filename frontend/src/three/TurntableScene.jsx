@@ -40,8 +40,8 @@ export default function TurntableScene({ track, active = true }) {
 
       <ambientLight intensity={0.15} />
       <directionalLight position={[3, 5, 4]} intensity={1.2} />
-      <ReactiveLights />
-
+      <ReactiveLights genre={track?.genre} />
+      
       <Suspense fallback={null}>
         <Environment resolution={high ? 256 : 128}>
           <Lightformer form="rect" intensity={2} position={[0, 5, -5]} scale={[10, 4, 1]} />
