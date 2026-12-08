@@ -67,3 +67,19 @@ class CreatorStatsOut(BaseModel):
     published_tracks: int
     total_plays: int
     total_favourites: int
+
+class ArtistDetailOut(BaseModel):
+    id: int
+    name: str
+    bio: str | None = None
+    total_plays: int = 0
+    albums: list[AlbumOut]
+    tracks: list[TrackOut]
+
+
+class AlbumDetailOut(BaseModel):
+    id: int
+    title: str
+    release_year: int | None = None
+    artist: ArtistOut
+    tracks: list[TrackOut]
