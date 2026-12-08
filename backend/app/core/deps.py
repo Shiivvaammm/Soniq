@@ -26,3 +26,14 @@ def require_creator(user: User = Depends(get_current_user)) -> User:
     if user.role != "creator":
         raise HTTPException(status_code=403, detail="Creator account required")
     return user
+
+def get_optional_user(request: Request, db: Session = Depends(get_db)) -> User | None:
+    """Returns the signed-in user if authenticated, otherwise None."""
+    token = request.cookies.get(ACCESS_COOKIE)
+    user_id = decode_access_token(token) if token else None
+    if user_id is None:
+        return None
+    user = db.get(User, user_id)
+    if user is None or not user.is_active:
+        return None
+    return user

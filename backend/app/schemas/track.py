@@ -73,9 +73,10 @@ class ArtistDetailOut(BaseModel):
     name: str
     bio: str | None = None
     total_plays: int = 0
+    follower_count: int = 0
+    is_following: bool = False
     albums: list[AlbumOut]
     tracks: list[TrackOut]
-
 
 class AlbumDetailOut(BaseModel):
     id: int
