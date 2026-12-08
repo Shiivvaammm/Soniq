@@ -34,13 +34,15 @@ const tracks = [
 ];
 
 beforeEach(() => {
-  usePlayerStore.setState({
+    usePlayerStore.setState({
     queue: [],
     currentIndex: -1,
     isPlaying: false,
     currentTime: 0,
     duration: 0,
     error: null,
+    shuffle: false,
+    repeat: "off",
   });
   // Most tests assume a logged-in listener.
   useAuthStore.setState({
@@ -61,6 +63,33 @@ describe("playerStore", () => {
     expect(s.currentIndex).toBe(1);
     expect(audio.src).toBe("/audio/b.mp3");
     expect(s.isPlaying).toBe(true);
+  });
+
+    it("repeat all wraps from the end of the queue back to index 0", () => {
+    usePlayerStore.setState({ repeat: "all" });
+    usePlayerStore.getState().setQueueAndPlay(tracks, 1);
+    usePlayerStore.getState().next();
+    expect(usePlayerStore.getState().currentIndex).toBe(0);
+  });
+
+  it("repeat one replays the current track when audio ends", () => {
+    usePlayerStore.setState({ repeat: "one" });
+    usePlayerStore.getState().setQueueAndPlay(tracks, 0);
+    audio.currentTime = 45;
+    audio.dispatchEvent(new Event("ended"));
+    expect(usePlayerStore.getState().currentIndex).toBe(0);
+    expect(audio.currentTime).toBe(0);
+  });
+
+  it("toggleShuffle and cycleRepeat update state", () => {
+    usePlayerStore.getState().toggleShuffle();
+    expect(usePlayerStore.getState().shuffle).toBe(true);
+    usePlayerStore.getState().cycleRepeat();
+    expect(usePlayerStore.getState().repeat).toBe("all");
+    usePlayerStore.getState().cycleRepeat();
+    expect(usePlayerStore.getState().repeat).toBe("one");
+    usePlayerStore.getState().cycleRepeat();
+    expect(usePlayerStore.getState().repeat).toBe("off");
   });
 
   it("setQueueAndPlay opens the login prompt instead of playing when logged out", () => {

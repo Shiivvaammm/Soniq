@@ -1,10 +1,20 @@
+import { Link, useLocation } from "react-router-dom";
+import {
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  ListMusic,
+  Disc3,
+  Shuffle,
+  Repeat,
+  Repeat1,
+} from "lucide-react";
 import { usePlayerStore } from "../stores/playerStore";
 import { useUiStore } from "../stores/uiStore";
 import { formatTime } from "../utils/formatTime";
 import HeartButton from "./HeartButton";
 import VolumeControl from "./VolumeControl";
-import { Link, useLocation } from "react-router-dom";
-import { Play, Pause, SkipBack, SkipForward, ListMusic, Disc3 } from "lucide-react";
 
 export default function PlayerBar() {
   const {
@@ -14,14 +24,17 @@ export default function PlayerBar() {
     currentTime,
     duration,
     error,
+    shuffle,
+    repeat,
     togglePlay,
     next,
     previous,
     seek,
+    toggleShuffle,
+    cycleRepeat,
   } = usePlayerStore();
   const queueOpen = useUiStore((s) => s.queueOpen);
   const toggleQueue = useUiStore((s) => s.toggleQueue);
-
   const { pathname } = useLocation();
   const onStage = pathname === "/stage";
 
@@ -68,7 +81,16 @@ export default function PlayerBar() {
 
         {/* Controls + seek */}
         <div className="flex flex-col items-center gap-2">
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-4 sm:gap-5">
+            <button
+              onClick={toggleShuffle}
+              aria-label="Toggle shuffle"
+              aria-pressed={shuffle}
+              title={shuffle ? "Shuffle on" : "Shuffle off"}
+              className={`transition ${shuffle ? "text-neon" : "text-mute hover:text-neon"}`}
+            >
+              <Shuffle size={17} />
+            </button>
             <button
               onClick={previous}
               aria-label="Previous"
@@ -83,20 +105,20 @@ export default function PlayerBar() {
             >
               {isPlaying ? <Pause size={18} /> : <Play size={18} className="translate-x-0.5" />}
             </button>
-            <Link
-              to={onStage ? "/" : "/stage"}
-              aria-label={onStage ? "Exit 3D Stage" : "Open 3D Stage"}
-              title={onStage ? "Exit 3D Stage" : "Open 3D Stage"}
-              className={`transition ${onStage ? "text-magenta" : "text-mute hover:text-neon"}`}
-            >
-              <Disc3 size={20} className={isPlaying && !onStage ? "animate-spin" : ""} />
-            </Link>
             <button
-              onClick={next}
+              onClick={() => next(false)}
               aria-label="Next"
               className="text-mute transition hover:text-neon"
             >
               <SkipForward size={20} />
+            </button>
+            <button
+              onClick={cycleRepeat}
+              aria-label={`Repeat: ${repeat}`}
+              title={`Repeat: ${repeat}`}
+              className={`transition ${repeat !== "off" ? "text-neon" : "text-mute hover:text-neon"}`}
+            >
+              {repeat === "one" ? <Repeat1 size={18} /> : <Repeat size={18} />}
             </button>
             <button
               onClick={toggleQueue}
@@ -106,6 +128,14 @@ export default function PlayerBar() {
             >
               <ListMusic size={20} />
             </button>
+            <Link
+              to={onStage ? "/" : "/stage"}
+              aria-label={onStage ? "Exit 3D Stage" : "Open 3D Stage"}
+              title={onStage ? "Exit 3D Stage" : "Open 3D Stage"}
+              className={`transition ${onStage ? "text-magenta" : "text-mute hover:text-neon"}`}
+            >
+              <Disc3 size={20} className={isPlaying && !onStage ? "animate-spin" : ""} />
+            </Link>
           </div>
           <div className="flex w-full items-center gap-2.5 text-xs text-mute">
             <span className="w-10 text-right tabular-nums">{formatTime(currentTime)}</span>

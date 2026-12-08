@@ -14,6 +14,8 @@ export const usePlayerStore = create((set, get) => ({
   volume: audio.volume,
   lastVolume: audio.volume > 0 ? audio.volume : 0.8, // the level to return to when unmuting
   error: null,
+  shuffle: false,
+  repeat: "off",//"off" | "all" | "one"
 
   setQueueAndPlay: (tracks, startIndex = 0) => {
     // A friendly prompt instead of a failed request. This is NOT the security
@@ -25,6 +27,16 @@ export const usePlayerStore = create((set, get) => ({
     set({ queue: tracks });
     get().playIndex(startIndex);
   },
+
+  shuffle: false,
+  repeat: "off", // "off" | "all" | "one"
+
+  toggleShuffle: () => set((s) => ({ shuffle: !s.shuffle })),
+
+  cycleRepeat: () =>
+    set((s) => ({
+      repeat: s.repeat === "off" ? "all" : s.repeat === "all" ? "one" : "off",
+    })),
 
   playIndex: (index) => {
     const track = get().queue[index];
@@ -52,10 +64,33 @@ export const usePlayerStore = create((set, get) => ({
     }
   },
 
-  next: () => {
-    const { currentIndex, queue, playIndex } = get();
-    if (currentIndex < queue.length - 1) playIndex(currentIndex + 1);
-    else audio.pause(); // end of queue
+  next: (fromEnded = false) => {
+    const { currentIndex, queue, playIndex, shuffle, repeat } = get();
+    if (queue.length === 0) return;
+
+    if (fromEnded && repeat === "one") {
+      audio.currentTime = 0;
+      set({ currentTime: 0 });
+      audio.play().catch(() => {});
+      return;
+    }
+
+    if (shuffle && queue.length > 1) {
+      let nextIdx = currentIndex;
+      while (nextIdx === currentIndex) {
+        nextIdx = Math.floor(Math.random() * queue.length);
+      }
+      playIndex(nextIdx);
+      return;
+    }
+
+    if (currentIndex < queue.length - 1) {
+     playIndex(currentIndex + 1);
+    } else if (repeat === "all") {
+      playIndex(0);
+   } else {
+      audio.pause(); // end of queue
+   }
   },
 
   previous: () => {
@@ -121,7 +156,7 @@ audio.addEventListener("timeupdate", () =>
 audio.addEventListener("durationchange", () =>
   usePlayerStore.setState({ duration: isFinite(audio.duration) ? audio.duration : 0 })
 );
-audio.addEventListener("ended", () => usePlayerStore.getState().next());
+audio.addEventListener("ended", () => usePlayerStore.getState().next(true));
 audio.addEventListener("error", () => {
   if (usePlayerStore.getState().queue.length === 0) return; // stop() unloading the element
   usePlayerStore.setState({ isPlaying: false, error: "Couldn't play this track." });
