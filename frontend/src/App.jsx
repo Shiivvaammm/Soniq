@@ -18,6 +18,8 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import VerifyEmail from "./pages/VerifyEmail"
 import Stage from "./pages/Stage";
+import ArtistDetail from "./pages/ArtistDetail";
+import AlbumDetail from "./pages/AlbumDetail";
 
 export default function App() {
   return (
