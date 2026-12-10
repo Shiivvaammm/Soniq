@@ -1,6 +1,10 @@
+import hashlib
+import re
+import time
 import uuid
 from pathlib import Path
 
+import httpx
 from fastapi import HTTPException, UploadFile
 from mutagen import File as MutagenFile
 
@@ -11,6 +15,71 @@ MAX_COVER_BYTES = 5 * 1024 * 1024   # 5 MB
 
 ALLOWED_AUDIO_EXTS = {".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac"}
 ALLOWED_COVER_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
+
+
+def _cloudinary_enabled() -> bool:
+    return bool(
+        settings.cloudinary_cloud_name
+        and settings.cloudinary_api_key
+        and settings.cloudinary_api_secret
+    )
+
+
+def _cloudinary_signature(params: dict[str, str | int]) -> str:
+    joined = "&".join(f"{k}={params[k]}" for k in sorted(params))
+    return hashlib.sha1(f"{joined}{settings.cloudinary_api_secret}".encode()).hexdigest()
+
+
+def _upload_to_cloudinary(
+    data: bytes,
+    filename: str,
+    folder: str,
+    resource_type: str,
+) -> str:
+    timestamp = int(time.time())
+    public_id = Path(filename).stem
+    params = {"folder": folder, "public_id": public_id, "timestamp": timestamp}
+    signature = _cloudinary_signature(params)
+
+    url = f"https://api.cloudinary.com/v1_1/{settings.cloudinary_cloud_name}/{resource_type}/upload"
+    res = httpx.post(
+        url,
+        data={
+            "api_key": settings.cloudinary_api_key,
+            "timestamp": str(timestamp),
+            "folder": folder,
+            "public_id": public_id,
+            "signature": signature,
+        },
+        files={"file": (filename, data)},
+        timeout=120.0,
+    )
+    if res.status_code >= 400:
+        raise HTTPException(status_code=502, detail="Cloud media upload failed")
+    return res.json()["secure_url"]
+
+
+def _delete_from_cloudinary(secure_url: str, resource_type: str) -> None:
+    match = re.search(r"/upload/(?:v\d+/)?(.+)\.[^./]+$", secure_url)
+    if not match:
+        return
+    public_id = match.group(1)
+    timestamp = int(time.time())
+    signature = _cloudinary_signature({"public_id": public_id, "timestamp": timestamp})
+    url = f"https://api.cloudinary.com/v1_1/{settings.cloudinary_cloud_name}/{resource_type}/destroy"
+    try:
+        httpx.post(
+            url,
+            data={
+                "api_key": settings.cloudinary_api_key,
+                "timestamp": str(timestamp),
+                "public_id": public_id,
+                "signature": signature,
+            },
+            timeout=15.0,
+        )
+    except Exception:
+        pass
 
 
 def safe_media_path(base: Path, relative: str) -> Path | None:
@@ -46,7 +115,7 @@ def _is_valid_image_bytes(data: bytes, ext: str) -> bool:
 
 
 def save_audio_upload(upload: UploadFile) -> tuple[str, int | None]:
-    """Validate and store an audio upload. Returns (filename, duration_seconds)."""
+    """Validate and store an audio upload. Returns (filename_or_url, duration_seconds)."""
     ext = Path(upload.filename or "").suffix.lower()
     if ext not in ALLOWED_AUDIO_EXTS:
         raise HTTPException(
@@ -69,11 +138,18 @@ def save_audio_upload(upload: UploadFile) -> tuple[str, int | None]:
         dest.unlink(missing_ok=True)
         raise HTTPException(status_code=400, detail="Invalid or corrupted audio file")
 
+    if _cloudinary_enabled():
+        try:
+            url = _upload_to_cloudinary(data, filename, "soniq/audio", "video")
+        finally:
+            dest.unlink(missing_ok=True)
+        return url, duration
+
     return filename, duration
 
 
 def save_cover_upload(upload: UploadFile) -> str:
-    """Validate and store a cover image upload. Returns filename."""
+    """Validate and store a cover image upload. Returns filename or Cloudinary URL."""
     ext = Path(upload.filename or "").suffix.lower()
     if ext not in ALLOWED_COVER_EXTS:
         raise HTTPException(
@@ -85,14 +161,22 @@ def save_cover_upload(upload: UploadFile) -> str:
     if not _is_valid_image_bytes(data, ext):
         raise HTTPException(status_code=400, detail="Invalid or corrupted image file")
 
-    settings.covers_dir.mkdir(parents=True, exist_ok=True)
     filename = f"{uuid.uuid4().hex}{ext}"
+    if _cloudinary_enabled():
+        return _upload_to_cloudinary(data, filename, "soniq/covers", "image")
+
+    settings.covers_dir.mkdir(parents=True, exist_ok=True)
     (settings.covers_dir / filename).write_bytes(data)
     return filename
 
 
 def delete_media_file(base: Path, relative: str | None) -> None:
     if not relative:
+        return
+    if relative.startswith(("http://", "https://")):
+        if _cloudinary_enabled():
+            resource_type = "video" if base == settings.audio_dir else "image"
+            _delete_from_cloudinary(relative, resource_type)
         return
     path = safe_media_path(base, relative)
     if path is not None:

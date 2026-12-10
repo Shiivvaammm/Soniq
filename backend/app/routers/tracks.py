@@ -1,7 +1,8 @@
 import mimetypes
+import httpx 
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
@@ -91,6 +92,7 @@ def get_track(track_id: int, db: Session = Depends(get_db)):
 @router.get("/{track_id}/stream")
 def stream_track(
     track_id: int,
+    request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -98,11 +100,44 @@ def stream_track(
     if not track.is_published and track.creator_id != user.id:
         raise HTTPException(status_code=404, detail="Track not found")
 
+    if track.audio_path.startswith(("http://", "https://")):
+        req_headers = {}
+        if range_header := request.headers.get("range"):
+            req_headers["Range"] = range_header
+
+        client = httpx.Client(timeout=30.0, follow_redirects=True)
+        upstream = client.send(
+            client.build_request("GET", track.audio_path, headers=req_headers),
+            stream=True,
+        )
+        if upstream.status_code >= 400:
+            upstream.close()
+            client.close()
+            raise HTTPException(status_code=404, detail="Audio file not found")
+
+        resp_headers = {}
+        for h in ("Content-Range", "Accept-Ranges", "Content-Length"):
+            if val := upstream.headers.get(h):
+                resp_headers[h] = val
+
+        def iter_chunks():
+            try:
+                for chunk in upstream.iter_bytes(chunk_size=65536):
+                    yield chunk
+            finally:
+                upstream.close()
+                client.close()
+
+        return StreamingResponse(
+            iter_chunks(),
+            status_code=upstream.status_code,
+            media_type=upstream.headers.get("content-type", "audio/mpeg"),
+            headers=resp_headers,
+        )
+
     path = safe_media_path(settings.audio_dir, track.audio_path)
     if path is None or not path.is_file():
         raise HTTPException(status_code=404, detail="Audio file not found")
 
     media_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-    # Starlette's FileResponse understands Range requests, which is what lets
-    # the <audio> element seek without downloading the whole file first.
     return FileResponse(path, media_type=media_type)

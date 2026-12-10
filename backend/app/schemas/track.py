@@ -36,7 +36,11 @@ class TrackOut(BaseModel):
     @computed_field
     @property
     def cover_url(self) -> str | None:
-        return f"/media/covers/{self.cover_path}" if self.cover_path else None
+        if not self.cover_path:
+            return None
+        if self.cover_path.startswith(("http://", "https://")):
+            return self.cover_path
+        return f"/media/covers/{self.cover_path}"
 
     @computed_field
     @property

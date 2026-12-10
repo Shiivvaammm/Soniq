@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=BASE_DIR / ".env", extra="ignore")
 
     environment: Literal["development", "production"] = "development"
+    
+        # --- Cloudinary (persistent media storage) ---
+    cloudinary_cloud_name: str = ""
+    cloudinary_api_key: str = ""
+    cloudinary_api_secret: str = ""
 
     # Anchored to backend/ so it works no matter where you run commands from.
     database_url: str = f"sqlite:///{(BASE_DIR / 'soniq.db').as_posix()}"
