@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { ListMusic, Plus, X } from "lucide-react";
 import { addTrackToPlaylist } from "../api/libraryApi";
 import { usePlaylistsStore } from "../stores/playlistsStore";
 import { useUiStore } from "../stores/uiStore";
@@ -16,14 +16,12 @@ export default function AddToPlaylistDialog() {
   const [busy, setBusy] = useState(false);
   const dialogRef = useRef(null);
 
-  // Each time the dialog opens: start clean, make sure playlists are loaded, move focus inside.
   useEffect(() => {
     if (!track) return;
     setNewName("");
     setMessage(null);
     if (status === "idle" || status === "error") load();
     dialogRef.current?.focus();
-    // Only when a track is chosen. Depending on `status` would retry forever after an error.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [track]);
 
@@ -73,22 +71,33 @@ export default function AddToPlaylistDialog() {
       aria-modal="true"
       aria-labelledby="add-playlist-title"
       onClick={close}
-      className="fixed inset-0 z-30 grid place-items-center bg-void/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-40 grid place-items-center bg-void/80 p-4 backdrop-blur-sm"
     >
       <div
         ref={dialogRef}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm space-y-4 rounded-xl border border-edge bg-panel p-5 outline-none"
+        className="glass-panel relative w-full max-w-sm space-y-4 overflow-hidden rounded-2xl p-5 shadow-[0_0_40px_rgba(0,0,0,0.75)] outline-none"
       >
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-neon via-magenta to-neon opacity-80"
+        />
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 id="add-playlist-title" className="font-display text-lg tracking-wider">
-              Add to playlist
-            </h2>
-            <p className="truncate text-sm text-mute">{track.title}</p>
+          <div className="flex min-w-0 items-center gap-3">
+            <img
+              src={track.cover}
+              alt=""
+              className="h-11 w-11 shrink-0 rounded-lg border border-edge object-cover"
+            />
+            <div className="min-w-0">
+              <h2 id="add-playlist-title" className="font-display text-base tracking-wider">
+                Add to playlist
+              </h2>
+              <p className="truncate text-xs text-mute">{track.title}</p>
+            </div>
           </div>
-          <button onClick={close} aria-label="Close" className="text-mute hover:text-ink">
+          <button onClick={close} aria-label="Close" className="text-mute transition hover:text-ink">
             <X size={18} />
           </button>
         </div>
@@ -99,15 +108,18 @@ export default function AddToPlaylistDialog() {
         )}
 
         {status === "ready" && playlists.length > 0 && (
-          <ul className="max-h-56 divide-y divide-edge overflow-y-auto rounded-lg border border-edge">
+          <ul className="max-h-56 divide-y divide-edge/60 overflow-y-auto rounded-xl border border-edge bg-void/50">
             {playlists.map((p) => (
               <li key={p.id}>
                 <button
                   onClick={() => addTo(p)}
                   disabled={busy}
-                  className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-edge/40 disabled:opacity-50"
+                  className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-sm transition hover:bg-neon/10 hover:text-neon disabled:opacity-50"
                 >
-                  <span className="truncate">{p.name}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <ListMusic size={14} className="shrink-0 text-mute" />
+                    <span className="truncate">{p.name}</span>
+                  </span>
                   <span className="shrink-0 text-xs text-mute">{p.track_count} tracks</span>
                 </button>
               </li>
@@ -122,24 +134,32 @@ export default function AddToPlaylistDialog() {
           <input
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            placeholder="New playlist name"
+            placeholder="New playlist name…"
             aria-label="New playlist name"
             maxLength={100}
-            className="min-w-0 flex-1 rounded-md border border-edge bg-void px-3 py-2 text-sm outline-none placeholder:text-mute focus:border-neon"
+            className="min-w-0 flex-1 rounded-lg border border-edge bg-void px-3 py-2 text-sm outline-none placeholder:text-mute focus:border-neon"
           />
           <button
             type="submit"
             disabled={busy || !newName.trim()}
-            className="rounded-full bg-neon px-4 py-2 text-sm font-medium text-void disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-lg bg-neon px-4 py-2 text-sm font-medium text-void transition hover:brightness-110 disabled:opacity-50"
           >
+            <Plus size={15} />
             Create
           </button>
         </form>
 
         {message && (
-          <p role="status" className={`text-sm ${message.ok ? "text-neon" : "text-magenta"}`}>
+          <div
+            role="status"
+            className={`rounded-xl border px-3 py-2 text-xs ${
+              message.ok
+                ? "border-neon/40 bg-neon/10 text-neon"
+                : "border-magenta/40 bg-magenta/10 text-magenta"
+            }`}
+          >
             {message.text}
-          </p>
+          </div>
         )}
       </div>
     </div>
